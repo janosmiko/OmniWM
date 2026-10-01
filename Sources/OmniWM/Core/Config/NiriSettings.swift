@@ -145,6 +145,14 @@ final class NiriSettings {
         min(10, max(0, percent))
     }
 
+    var accordionPadding = NiriSettings.defaults.accordionPadding ?? 30 {
+        didSet { onChange?() }
+    }
+
+    var accordionAxis = NiriSettings.defaults.accordionAxis ?? .horizontal {
+        didSet { onChange?() }
+    }
+
     var monitorOverrides: [MonitorNiriSettings] = [] {
         didSet { onChange?() }
     }
@@ -171,7 +179,9 @@ final class NiriSettings {
             keepSizeOnUnstack: keepSizeOnUnstack,
             keepSizesOnDisplayMove: keepSizesOnDisplayMove,
             keepSizesOnSettingsChange: keepSizesOnSettingsChange,
-            keepStripEndsOnScreen: keepStripEndsOnScreen
+            keepStripEndsOnScreen: keepStripEndsOnScreen,
+            accordionPadding: accordionPadding,
+            accordionAxis: accordionAxis
         )
     }
 
@@ -205,6 +215,8 @@ final class NiriSettings {
         keepSizesOnDisplayMove = niri.keepSizesOnDisplayMove ?? baseline.keepSizesOnDisplayMove ?? false
         keepSizesOnSettingsChange = niri.keepSizesOnSettingsChange ?? baseline.keepSizesOnSettingsChange ?? false
         keepStripEndsOnScreen = niri.keepStripEndsOnScreen ?? baseline.keepStripEndsOnScreen ?? false
+        accordionPadding = niri.accordionPadding ?? baseline.accordionPadding ?? 30
+        accordionAxis = niri.accordionAxis ?? baseline.accordionAxis ?? .horizontal
     }
 
     func settings(for monitor: Monitor) -> MonitorNiriSettings? {

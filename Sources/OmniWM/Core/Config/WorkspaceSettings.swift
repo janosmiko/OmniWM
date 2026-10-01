@@ -69,6 +69,10 @@ final class WorkspaceSettings {
         return .defaultLayout
     }
 
+    func isAccordion(for workspaceName: String) -> Bool {
+        configurations.first { $0.name == workspaceName }?.accordion ?? false
+    }
+
     func displayName(for workspaceName: String) -> String {
         let configurations = self.configurations
         let span = configurations.span

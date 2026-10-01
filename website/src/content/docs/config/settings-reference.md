@@ -188,6 +188,8 @@ Options for the scrolling (Niri) layout.
 | `shrinkToFit` *(optional)* | boolean | `false` | **Unreleased:** Available when building from `main`. Resizing a column with the keyboard (set, adjust or cycle its span) resizes the other visible columns, up to the Visible Containers count, so together they fill the working area, keeping each within its size limits. Their own widths come back when the column count or the gaps change. Mouse resizing is unchanged, and nothing is refitted automatically: if a window can't shrink to its share, the row can still extend into the outer gaps until the next keyboard resize. |
 | `moveWindowStacksIntoColumn` *(optional)* | boolean | `true` | Moving a lone window left or right stacks it into the adjacent column. `false` swaps its column with the adjacent one instead, unless the adjacent column is tabbed: then the window joins its tabs. A window that shares a column still moves out into its own column. |
 | `edgePeekPercent` *(optional)* | float | `0.0` | Peripheral Vision: keeps a strip of the next column showing at each screen edge that has more columns beyond it, as a percentage of the display's width for horizontal strips or height for vertical strips, clamped to 0–10. `0` shows none. Columns are laid out no larger along the strip than the display minus these strips, unless a window's minimum size or the size it is known to settle at needs more; the strip is then smaller or absent. An edge shared with another display shows none. A display can set its own value with `edgePeekPercent` in its monitor Niri settings. |
+| `accordionPadding` *(optional)* | float | `30` | Size in points of the strip that each neighbor window shows beside the active column. `0` to `200`. |
+| `accordionAxis` *(optional)* | string | `"horizontal"` | Direction of the strips: `horizontal` or `vertical`. |
 
 The resize increment defaults to 5% instead of the previous fixed 10%.
 
@@ -654,6 +656,7 @@ Array of workspace definitions.
 | `displayName` *(optional)* | string | Label shown in the bar instead of `name` (emoji welcome). |
 | `monitorAssignment` | table | `type` = `main`, `secondary`, `tertiary`, or `specificDisplay`. For `specificDisplay`, the `output` sub-table contains a required `name` (string), optional `displayUUID` (string), and optional `displayId` (integer). The role types resolve through the [`monitors`](#monitors) ranking. |
 | `layoutType` | string | `default` (follow `general.defaultLayoutType`), `niri`, or `dwindle`. |
+| `accordion` *(optional)* | boolean | Accordion layout for this Niri workspace. Default `false`. |
 
 For `specificDisplay`, `displayUUID` takes precedence when present. Without it, `displayId` and `name` must match a monitor that has no display UUID. A name alone cannot identify the target monitor.
 

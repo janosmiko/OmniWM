@@ -7,6 +7,7 @@ import Foundation
 extension WMController {
     func shouldRaiseManagedFocus(origin: ManagedFocusOrigin, entry: borrowing WindowState) -> Bool {
         guard origin == .focusFollowsMouse else { return true }
+        if !accordionFocusRaiseOrder(for: entry).isEmpty { return true }
         guard settings.focus.raiseOnMouseFocus else { return false }
         guard entry.mode == .tiling, let windowId = UInt32(exactly: entry.windowId) else { return true }
         var candidates: Set<UInt32> = []
@@ -145,6 +146,11 @@ extension WMController {
         confirmSameAppFocusHandoff(liveRequest, sourceToken: sourceToken, isRetry: isRetry)
     }
 
+    func accordionFocusRaiseOrder(for entry: WindowState) -> [WindowToken] {
+        guard workspaceManager.activeLayoutKind(for: entry.workspaceId) == .niri else { return [] }
+        return niriEngine?.accordionRaiseOrder(for: entry.token, in: entry.workspaceId) ?? []
+    }
+
     private func validateMouseFocusRequest(_ liveRequest: ManagedFocusRequest, validatesPointer: Bool) -> Bool {
         guard liveRequest.origin == .focusFollowsMouse else { return true }
         guard focusFollowsMouseEnabled,
@@ -169,7 +175,15 @@ extension WMController {
         raisesWindow: Bool
     ) -> Bool {
         guard let axRef = entry.axRef else { return shellAppWindowManager.focus(entry.token) }
-        let applied = raisesWindow
+        let accordionOrder = accordionFocusRaiseOrder(for: entry)
+        for token in accordionOrder.dropLast() {
+            guard let sibling = workspaceManager.entry(for: token),
+                  let siblingAXRef = sibling.axRef,
+                  canFocusWindow(pid: sibling.pid, windowId: sibling.windowId)
+            else { continue }
+            windowFocusOperations.raiseWindow(siblingAXRef.element)
+        }
+        let applied = raisesWindow || !accordionOrder.isEmpty
             ? performWindowFronting(pid: entry.pid, windowId: entry.windowId, axRef: axRef)
             : submitWindowFocus(pid: entry.pid, windowId: entry.windowId, axRef: axRef)
         if applied, case .awaitingSameAppActivation = liveRequest.phase {

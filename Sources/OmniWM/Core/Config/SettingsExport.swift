@@ -130,6 +130,8 @@ struct SettingsExport: Equatable {
         var keepSizesOnDisplayMove: Bool?
         var keepSizesOnSettingsChange: Bool?
         var keepStripEndsOnScreen: Bool?
+        var accordionPadding: Double?
+        var accordionAxis: AccordionAxis?
     }
 
     struct Dwindle: Codable, Equatable {

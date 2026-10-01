@@ -146,6 +146,8 @@ enum SettingsFieldID: String, CaseIterable {
     case mouseWarpConstrainToArrangement = "mouseWarp.constrainToArrangement"
     case mouseWarpEnabled = "mouseWarp.enabled"
     case mouseWarpMargin = "mouseWarp.margin"
+    case niriAccordionAxis = "niri.accordionAxis"
+    case niriAccordionPadding = "niri.accordionPadding"
     case niriAllowOverscroll = "niri.allowOverscroll"
     case niriAlwaysCenterSingleColumn = "niri.alwaysCenterSingleColumn"
     case niriCenterFocusedColumn = "niri.centerFocusedColumn"

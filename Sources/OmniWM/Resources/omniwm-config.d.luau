@@ -319,6 +319,8 @@ export type OmniWMSettings = {
         margin: number?,
     }?,
     niri: {
+        accordionAxis: ("horizontal" | "vertical")?,
+        accordionPadding: number?,
         allowOverscroll: boolean?,
         alwaysCenterSingleColumn: boolean?,
         centerFocusedColumn: ("never" | "always" | "onOverflow")?,
@@ -512,6 +514,7 @@ export type OmniWMSettings = {
         yOffset: number?,
     }?,
     workspaces: { {
+        accordion: boolean?,
         displayName: string?,
         id: string,
         layoutType: "default" | "niri" | "dwindle",
@@ -729,6 +732,7 @@ export type ConfigCommands =
     & { read cmd: (command: "toggle-quake-terminal") -> ConfigAction }
     & { read cmd: (command: "toggle-workspace-layout") -> ConfigAction }
     & { read cmd: (command: "set-workspace-layout", layout: "default" | "niri" | "dwindle") -> ConfigAction }
+    & { read cmd: (command: "toggle-accordion") -> ConfigAction }
     & { read cmd: (command: "toggle-fullscreen") -> ConfigAction }
     & { read cmd: (command: "toggle-native-fullscreen") -> ConfigAction }
     & { read cmd: (command: "toggle-overview") -> ConfigAction }
