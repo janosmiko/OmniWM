@@ -134,7 +134,8 @@ extension SettingsExport.Niri {
             keepSizesOnSettingsChange: false,
             keepStripEndsOnScreen: false,
             accordionPadding: 30,
-            accordionAxis: .horizontal
+            accordionAxis: .horizontal,
+            fillScreenOnResize: false
         )
     }
 }

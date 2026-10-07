@@ -190,6 +190,7 @@ Options for the scrolling (Niri) layout.
 | `edgePeekPercent` *(optional)* | float | `0.0` | Peripheral Vision: keeps a strip of the next column showing at each screen edge that has more columns beyond it, as a percentage of the display's width for horizontal strips or height for vertical strips, clamped to 0–10. `0` shows none. Columns are laid out no larger along the strip than the display minus these strips, unless a window's minimum size or the size it is known to settle at needs more; the strip is then smaller or absent. An edge shared with another display shows none. A display can set its own value with `edgePeekPercent` in its monitor Niri settings. |
 | `accordionPadding` *(optional)* | float | `30` | Size in points of the strip that each neighbor window shows beside the active column. `0` to `200`. |
 | `accordionAxis` *(optional)* | string | `"horizontal"` | Direction of the strips: `horizontal` or `vertical`. |
+| `fillScreenOnResize` *(optional)* | boolean | `false` | Container and window primary resizes take or give the width to the other fully visible columns, so the screen stays filled. Horizontal orientation only. |
 
 The resize increment defaults to 5% instead of the previous fixed 10%.
 
