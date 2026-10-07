@@ -124,6 +124,7 @@ final class NiriWorkspaceState {
     var layoutHistory = NiriLayoutHistory()
     var isAccordion = false
     var accordionActiveColumnId: NodeId?
+    var filledColumns: [(id: NodeId, proportion: CGFloat)] = []
 
     init(workspaceId: WorkspaceDescriptor.ID) {
         root = NiriRoot(workspaceId: workspaceId)
