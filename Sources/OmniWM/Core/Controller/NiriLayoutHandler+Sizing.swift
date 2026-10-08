@@ -31,7 +31,13 @@ extension NiriLayoutHandler {
         performWindowSizing(on: target) { engine, windowNode, context, state in
             guard let column = engine.findColumn(containing: windowNode, in: context.workspaceId) else { return nil }
             fittingVisibleColumns(around: column, engine: engine, context: context, state: &state) { state in
-                engine.toggleContainerPrimarySpan(column, forwards: forward, context: context, state: &state)
+                engine.toggleContainerPrimarySpan(
+                    column,
+                    forwards: forward,
+                    context: context,
+                    state: &state,
+                    fillsScreen: controller?.settings.niri.fillScreenOnResize ?? false
+                )
             }
             return .containerPrimarySpanChanged
         }
