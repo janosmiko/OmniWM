@@ -189,13 +189,26 @@ extension MouseEventHandler {
             return
         }
         let geometry = controller.niriInteractionGeometry(for: monitor)
+        let motion = controller.motionPolicy.snapshot()
         controller.workspaceManager.withNiriViewportState(for: workspaceId) { viewportState in
             engine.interactiveResizeEnd(
-                motion: controller.motionPolicy.snapshot(),
+                motion: motion,
                 state: &viewportState,
                 workingFrame: geometry.workingFrame,
                 gaps: geometry.innerGap,
                 preservesSelection: state.modifierMouseResize != nil
+            )
+            guard controller.settings.niri.fillScreenOnResize else { return }
+            engine.fillScreenAfterInteractiveResize(
+                resize,
+                context: .init(
+                    workspaceId: workspaceId,
+                    motion: motion,
+                    workingFrame: geometry.workingFrame,
+                    gaps: geometry.innerGap,
+                    orientation: resize.orientation
+                ),
+                state: &viewportState
             )
         }
         settleNiriResize(resizedToken, in: workspaceId)
