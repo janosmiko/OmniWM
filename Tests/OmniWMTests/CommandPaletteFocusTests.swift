@@ -5,6 +5,7 @@ import AppKit
 import Combine
 @testable import OmniWM
 import OmniWMIPC
+import OmniWMTestHostIsolation
 import XCTest
 
 @MainActor

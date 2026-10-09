@@ -386,10 +386,16 @@ final class NiriFillScreenEdgeDragRegressionTests: XCTestCase {
         ))
         fixture.handler.dispatchMouseDragged(at: CGPoint(x: press.x + 5, y: press.y))
         XCTAssertTrue(fixture.handler.handleNativeTitleBarDragFrameChanged(for: fixture.entry(token)))
-        if log { print("[edge-drag] before up: drag=\(String(describing: fixture.handler.state.nativeTitleBarDrag)) "
-                + "applied=\(String(describing: fixture.controller.axManager.lastAppliedFrame(for: token.windowId))) "
-                + "observed=\(observed) pressLoc=\(String(describing: fixture.handler.state.nativeResizeHandlePressLocation)) "
-                + "scroll=\(fixture.controller.niriLayoutHandler.hasScrollAnimation(for: fixture.workspaceId))") }
+        if log {
+            let parts: [String] = [
+                "drag=\(String(describing: fixture.handler.state.nativeTitleBarDrag))",
+                "applied=\(String(describing: fixture.controller.axManager.lastAppliedFrame(for: token.windowId)))",
+                "observed=\(observed)",
+                "pressLoc=\(String(describing: fixture.handler.state.leftPressLocation))",
+                "scroll=\(fixture.controller.niriLayoutHandler.hasScrollAnimation(for: fixture.workspaceId))"
+            ]
+            print("[edge-drag] before up: " + parts.joined(separator: " "))
+        }
         fixture.handler.pressedMouseButtonsProvider = { 0 }
         fixture.handler.dispatchMouseUp(at: CGPoint(x: press.x + delta, y: press.y))
         XCTAssertFalse(fixture.handler.state.isResizing)
