@@ -391,7 +391,6 @@ final class NiriFillScreenEdgeDragRegressionTests: XCTestCase {
                 "drag=\(String(describing: fixture.handler.state.nativeTitleBarDrag))",
                 "applied=\(String(describing: fixture.controller.axManager.lastAppliedFrame(for: token.windowId)))",
                 "observed=\(observed)",
-                "pressLoc=\(String(describing: fixture.handler.state.leftPressLocation))",
                 "scroll=\(fixture.controller.niriLayoutHandler.hasScrollAnimation(for: fixture.workspaceId))"
             ]
             print("[edge-drag] before up: " + parts.joined(separator: " "))
