@@ -338,12 +338,15 @@ extension MouseEventHandler {
             monitorFrame: context.workingFrame,
             gaps: LayoutGaps(horizontal: context.gaps, vertical: context.gaps),
             viewportState: { $0(&state) }
-        ) else {
+        ), let resize = engine.interactiveResize else {
             engine.clearInteractiveResize()
             return false
         }
         engine.clearInteractiveResize()
         keepCentredResizeInPlace(window, primary, context: context, state: &state)
+        if controller?.settings.niri.fillScreenOnResize == true {
+            engine.fillScreenAfterInteractiveResize(resize, context: context, state: &state)
+        }
         return true
     }
 
