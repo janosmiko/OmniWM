@@ -150,7 +150,20 @@ final class NiriAdmissionRestoreStateTests: XCTestCase {
         let placements = controller.workspaceManager.withBatchedLayoutBuild {
             controller.niriLayoutHandler.layoutWithNiriEngine(activeWorkspaces: [workspaceId])
         }.first?.niriRestorePlacements ?? [:]
-        XCTAssertEqual(engine.containerSizingState(for: token, in: workspaceId), expected)
+        XCTAssertEqual(
+            engine.containerSizingState(for: token, in: workspaceId),
+            NiriContainerSizingState(
+                width: expected.width,
+                presetWidthIndex: expected.presetWidthIndex,
+                isFullWidth: expected.isFullWidth,
+                savedWidth: expected.savedWidth,
+                hasManualSingleWindowWidthOverride: false,
+                height: expected.height,
+                isFullHeight: expected.isFullHeight,
+                savedHeight: expected.savedHeight,
+                hasManualSingleWindowHeightOverride: false
+            )
+        )
         let restoredNode = try XCTUnwrap(engine.findNode(for: token, in: workspaceId))
         XCTAssertEqual(restoredNode.sizingMode, expectedWindowState.sizingMode)
         XCTAssertEqual(restoredNode.height, expectedWindowState.height)
@@ -911,6 +924,17 @@ final class NiriAdmissionRestoreStateTests: XCTestCase {
                 frame: nil
             )
         )
+        let live = NiriContainerSizingState(
+            width: .proportion(0.88),
+            presetWidthIndex: nil,
+            isFullWidth: false,
+            savedWidth: nil,
+            hasManualSingleWindowWidthOverride: true,
+            height: .proportion(0.8),
+            isFullHeight: false,
+            savedHeight: .fixed(700),
+            hasManualSingleWindowHeightOverride: true
+        )
         let expected = NiriContainerSizingState(
             width: .proportion(0.88),
             presetWidthIndex: nil,
@@ -920,7 +944,7 @@ final class NiriAdmissionRestoreStateTests: XCTestCase {
             height: .proportion(0.8),
             isFullHeight: false,
             savedHeight: .fixed(700),
-            hasManualSingleWindowHeightOverride: true
+            hasManualSingleWindowHeightOverride: false
         )
         let expectedWindowState = PersistedNiriWindowState(
             sizingMode: .normal,
@@ -937,7 +961,7 @@ final class NiriAdmissionRestoreStateTests: XCTestCase {
                 XCTFail("Expected Niri column")
                 return
             }
-            Self.apply(expected, to: column)
+            Self.apply(live, to: column)
             addedNode.sizingMode = expectedWindowState.sizingMode
             addedNode.height = expectedWindowState.height
             addedNode.savedHeight = expectedWindowState.savedHeight
