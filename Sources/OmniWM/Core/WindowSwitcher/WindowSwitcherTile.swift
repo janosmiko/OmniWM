@@ -91,7 +91,8 @@ final class WindowSwitcherTile: NSView {
         addSubview(icon)
         let badgeWidth: CGFloat = switch scope {
         case .activeWorkspace: 0
-        case .visibleWorkspaces,
+        case .currentMonitor,
+             .visibleWorkspaces,
              .allWorkspaces: layoutWorkspaceBadge(item.workspaceName, size: size)
         }
         let title = NSTextField(labelWithString: WindowSwitcherTitle.label(appName: item.appName, title: item.title))

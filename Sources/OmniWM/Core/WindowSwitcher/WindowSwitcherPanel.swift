@@ -205,6 +205,7 @@ final class WindowSwitcherPanel: NSPanel {
     private func layoutFooter(content: Content, selectedIndex: Int, width: CGFloat) {
         let scopeTitle = switch content.scope {
         case .activeWorkspace: String(localized: "Active Workspace")
+        case .currentMonitor: String(localized: "Current Monitor")
         case .visibleWorkspaces: String(localized: "Visible Workspaces")
         case .allWorkspaces: String(localized: "All Workspaces")
         }
