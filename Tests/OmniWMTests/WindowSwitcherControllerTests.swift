@@ -38,13 +38,13 @@ final class WindowSwitcherControllerTests: XCTestCase {
 
                 let panel = try XCTUnwrap(fixture.registry.visibleWindows().first as? WindowSwitcherPanel)
                 let content = try XCTUnwrap(panel.contentView)
+                let other = scope == .activeWorkspace ? [] : [otherToken]
                 let expected: [WindowToken]
                 switch order {
                 case .omniLayout:
-                    expected = fixture.tokens + (scope == .allWorkspaces ? [otherToken] : [])
+                    expected = fixture.tokens + other
                 case .lastUsed:
-                    expected = [fixture.tokens[0], fixture.tokens[2]]
-                        + (scope == .allWorkspaces ? [otherToken] : []) + [fixture.tokens[1]]
+                    expected = [fixture.tokens[0], fixture.tokens[2]] + other + [fixture.tokens[1]]
                 }
                 XCTAssertEqual(tiles(in: content).map(\.handle.id), expected)
                 XCTAssertEqual(
@@ -652,5 +652,67 @@ final class WindowSwitcherControllerTests: XCTestCase {
 
     private func buttonTitles(in view: NSView) -> [String] {
         ((view as? NSButton).map { [$0.title] } ?? []) + view.subviews.flatMap { buttonTitles(in: $0) }
+    }
+
+    func testScopeSelectsWorkspacesByMonitor() throws {
+        let controller = WindowAdmissionTestSupport.controller(
+            prefix: "OmniWMWindowSwitcherControllerTests",
+            ownedWindowRegistry: OwnedWindowRegistry()
+        )
+        let manager = controller.workspaceManager
+        let main = Monitor(
+            id: .init(displayId: 92_001),
+            displayId: 92_001,
+            frame: CGRect(x: 0, y: 0, width: 1440, height: 900),
+            visibleFrame: CGRect(x: 0, y: 0, width: 1440, height: 860),
+            hasNotch: false,
+            name: "Switcher Main"
+        )
+        let other = Monitor(
+            id: .init(displayId: 92_002),
+            displayId: 92_002,
+            frame: CGRect(x: 1440, y: 0, width: 1440, height: 900),
+            visibleFrame: CGRect(x: 1440, y: 0, width: 1440, height: 860),
+            hasNotch: false,
+            name: "Switcher Other"
+        )
+        controller.settings.workspaces.configurations = [
+            WorkspaceConfiguration(name: "1", monitorAssignment: .main, layoutType: .niri),
+            WorkspaceConfiguration(name: "2", monitorAssignment: .main, layoutType: .niri),
+            WorkspaceConfiguration(
+                name: "3",
+                monitorAssignment: .specificDisplay(OutputId(from: other)),
+                layoutType: .niri
+            )
+        ]
+        manager.applyMonitorConfigurationChange([main, other])
+        manager.applySettings()
+        let one = try XCTUnwrap(manager.workspaceId(for: "1", createIfMissing: true))
+        let two = try XCTUnwrap(manager.workspaceId(for: "2", createIfMissing: true))
+        let three = try XCTUnwrap(manager.workspaceId(for: "3", createIfMissing: true))
+        manager.assignWorkspaceToMonitor(one, monitorId: main.id)
+        manager.assignWorkspaceToMonitor(two, monitorId: main.id)
+        manager.assignWorkspaceToMonitor(three, monitorId: other.id)
+        XCTAssertTrue(manager.setActiveWorkspace(one, on: main.id))
+        XCTAssertEqual(manager.activeWorkspace(on: main.id)?.id, one)
+
+        func ids(_ scope: WindowSwitcherScope, monitor: Monitor?) -> Set<WorkspaceDescriptor.ID> {
+            Set(WindowSwitcherController.workspaces(
+                in: scope, manager: manager, activeWorkspaceId: one, monitorId: monitor?.id
+            ).map(\.id))
+        }
+        XCTAssertEqual(ids(.currentMonitor, monitor: main), [one, two])
+        XCTAssertEqual(ids(.currentMonitor, monitor: nil), [])
+        XCTAssertEqual(ids(.currentMonitor, monitor: other), [three])
+        XCTAssertEqual(ids(.activeWorkspace, monitor: main), [one])
+        XCTAssertEqual(ids(.allWorkspaces, monitor: main), [one, two, three])
+    }
+
+    func testScopeToggleCyclesThroughEveryScope() {
+        XCTAssertEqual(WindowSwitcherScope.activeWorkspace.next(offeringVisibleWorkspaces: true), .currentMonitor)
+        XCTAssertEqual(WindowSwitcherScope.currentMonitor.next(offeringVisibleWorkspaces: true), .visibleWorkspaces)
+        XCTAssertEqual(WindowSwitcherScope.currentMonitor.next(offeringVisibleWorkspaces: false), .allWorkspaces)
+        XCTAssertEqual(WindowSwitcherScope.visibleWorkspaces.next(offeringVisibleWorkspaces: true), .allWorkspaces)
+        XCTAssertEqual(WindowSwitcherScope.allWorkspaces.next(offeringVisibleWorkspaces: true), .activeWorkspace)
     }
 }

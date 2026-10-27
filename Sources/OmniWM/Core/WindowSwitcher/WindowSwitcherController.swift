@@ -24,6 +24,7 @@ final class WindowSwitcherController {
     private var selection = WindowSwitcherSelection()
     private var workspaceId: WorkspaceDescriptor.ID?
     private var visibleWorkspaceIds: Set<WorkspaceDescriptor.ID> = []
+    private var monitorId: Monitor.ID?
     private var scope = WindowSwitcherScope.allWorkspaces
     private var screenFrame = CGRect.zero
     private var scale: CGFloat = 2
@@ -138,6 +139,7 @@ extension WindowSwitcherController {
     ) -> WindowToken? {
         workspaceId = controller.workspaceManager.activeWorkspaceOrFirst(on: monitor.id)?.id
         visibleWorkspaceIds = controller.workspaceManager.visibleWorkspaceIds()
+        monitorId = monitor.id
         scope = initialScope ?? controller.settings.windowSwitcher.scope
         screenFrame = monitor.visibleFrame
         scale = NSScreen.screens.first { $0.displayId == monitor.displayId }?.backingScaleFactor ?? 2
@@ -189,13 +191,13 @@ extension WindowSwitcherController {
         guard let controller else { return [] }
         let manager = controller.workspaceManager
         let byToken = Dictionary(uniqueKeysWithValues: items.map { ($0.handle.id, $0) })
-        let scoped = manager.workspaces.filter { workspace in
-            switch scope {
-            case .allWorkspaces: true
-            case .visibleWorkspaces: visibleWorkspaceIds.contains(workspace.id)
-            case .activeWorkspace: workspace.id == workspaceId
-            }
-        }
+        let scoped = Self.workspaces(
+            in: scope,
+            manager: manager,
+            activeWorkspaceId: workspaceId,
+            monitorId: monitorId,
+            visibleWorkspaceIds: visibleWorkspaceIds
+        )
         .flatMap { workspace in
             orderedEntries(in: workspace.id, manager: manager).compactMap { entry -> WindowSwitcherItem? in
                 guard !entry.observedState.isNativeWithdrawn,
@@ -228,6 +230,23 @@ extension WindowSwitcherController {
         var seen: Set<WindowToken> = []
         return manager.windowFocusRecencyOrder.map { listedToken($0, manager: manager) }
             .filter { seen.insert($0).inserted }
+    }
+
+    static func workspaces(
+        in scope: WindowSwitcherScope,
+        manager: WorkspaceManager,
+        activeWorkspaceId: WorkspaceDescriptor.ID?,
+        monitorId: Monitor.ID?,
+        visibleWorkspaceIds: Set<WorkspaceDescriptor.ID> = []
+    ) -> [WorkspaceDescriptor] {
+        manager.workspaces.filter { workspace in
+            switch scope {
+            case .allWorkspaces: true
+            case .visibleWorkspaces: visibleWorkspaceIds.contains(workspace.id)
+            case .activeWorkspace: workspace.id == activeWorkspaceId
+            case .currentMonitor: monitorId != nil && manager.monitorId(for: workspace.id) == monitorId
+            }
+        }
     }
 
     private func orderedEntries(in workspaceId: WorkspaceDescriptor.ID, manager: WorkspaceManager) -> [WindowState] {

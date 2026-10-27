@@ -67,6 +67,7 @@ struct WindowSwitcherSettingsTab: View {
                 Text("All Workspaces").tag(WindowSwitcherScope.allWorkspaces)
                 Text("Visible Workspaces").tag(WindowSwitcherScope.visibleWorkspaces)
                 Text("Active Workspace").tag(WindowSwitcherScope.activeWorkspace)
+                Text("Current Monitor").tag(WindowSwitcherScope.currentMonitor)
             }
             .settingsField(.windowSwitcherScope)
         }
@@ -78,6 +79,7 @@ struct WindowSwitcherSettingsTab: View {
     ) -> some View {
         Picker(title, selection: selection) {
             Text("Active Workspace").tag(WindowSwitcherShortcutScope.activeWorkspace)
+            Text("Current Monitor").tag(WindowSwitcherShortcutScope.currentMonitor)
             Text("Visible Workspaces").tag(WindowSwitcherShortcutScope.visibleWorkspaces)
             Text("All Workspaces").tag(WindowSwitcherShortcutScope.allWorkspaces)
             Text("Last Used Scope").tag(WindowSwitcherShortcutScope.remembered)
