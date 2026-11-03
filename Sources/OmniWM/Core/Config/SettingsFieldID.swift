@@ -263,6 +263,7 @@ enum SettingsFieldID: String, CaseIterable {
     case workspaceBarHeight = "workspaceBar.height"
     case workspaceBarHideEmptyWorkspaces = "workspaceBar.hideEmptyWorkspaces"
     case workspaceBarHideInNativeFullscreen = "workspaceBar.hideInNativeFullscreen"
+    case workspaceBarHideOnTopEdge = "workspaceBar.hideOnTopEdge"
     case workspaceBarHoverPreviewsEnabled = "workspaceBar.hoverPreviewsEnabled"
     case workspaceBarIconOverrides = "workspaceBar.iconOverrides"
     case workspaceBarInactiveIconOpacity = "workspaceBar.inactiveIconOpacity"

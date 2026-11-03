@@ -10,6 +10,7 @@ struct WindowSwitcherItem {
     let icon: NSImage?
     var workspaceName: String
     var isMinimized: Bool
+    var ownWindow: NSWindow?
 }
 
 @MainActor
@@ -17,6 +18,7 @@ final class WindowSwitcherController {
     private weak var controller: WMController?
     private let panel: WindowSwitcherPanel
     private let capture: OverviewThumbnailCapture
+    private let ownWindowProvider: @MainActor () -> NSWindow?
     private var previews = WindowSwitcherPreviews()
     private var previewHandles: [WindowHandle] = []
     private var isReconcilingPreviews = false
@@ -40,11 +42,13 @@ final class WindowSwitcherController {
         modifierFlags: @escaping () -> CGEventFlags = { CGEventSource.flagsState(.combinedSessionState) },
         armExternalSession: @escaping @MainActor (HotkeyCenter, CGEventFlags) -> UInt64? = {
             $0.beginExternalWindowSwitcherSession(holding: $1)
-        }
+        },
+        ownWindowProvider: @escaping @MainActor () -> NSWindow? = { SettingsWindowController.shared.window }
     ) {
         self.controller = controller
         self.modifierFlags = modifierFlags
         self.armExternalSession = armExternalSession
+        self.ownWindowProvider = ownWindowProvider
         panel = WindowSwitcherPanel(ownedWindowRegistry: controller.ownedWindowRegistry)
         capture = previewCapture ?? OverviewThumbnailCapture(consumer: .windowSwitcher)
         capture.onPreview = { [weak self] handle, frame in
@@ -143,9 +147,10 @@ extension WindowSwitcherController {
         scope = initialScope ?? controller.settings.windowSwitcher.scope
         screenFrame = monitor.visibleFrame
         scale = NSScreen.screens.first { $0.displayId == monitor.displayId }?.backingScaleFactor ?? 2
-        let current = controller.focusedOrFrontmostWindowTokenForAutomation(
-            preferFrontmostWhenExternalOrOwnedFocusActive: true
-        ).map { listedToken($0, manager: controller.workspaceManager) }
+        let current = ownWindowProvider().flatMap { $0.isKeyWindow ? Self.token(for: $0) : nil }
+            ?? controller.focusedOrFrontmostWindowTokenForAutomation(
+                preferFrontmostWhenExternalOrOwnedFocusActive: true
+            ).map { listedToken($0, manager: controller.workspaceManager) }
         items = buildItems(controller: controller)
         selection.begin(
             tokens: scopedItems().map { $0.handle.id }, current: current, reverse: reverse,
@@ -166,7 +171,8 @@ extension WindowSwitcherController {
     }
 
     private func buildItems(controller: WMController) -> [WindowSwitcherItem] {
-        return controller.workspaceManager.allEntries().compactMap { entry -> WindowSwitcherItem? in
+        let own = ownWindowProvider().map { makeOwnItem($0, controller: controller) }
+        let managed = controller.workspaceManager.allEntries().compactMap { entry -> WindowSwitcherItem? in
             guard !entry.observedState.isNativeWithdrawn,
                   entry.target.hostedMetadata?.role.isSheet != true,
                   let handle = controller.workspaceManager.handle(for: entry.token),
@@ -185,13 +191,14 @@ extension WindowSwitcherController {
                 isMinimized: entry.observedState.isMinimized
             )
         }
+        return managed + [own].compactMap { $0 }
     }
 
     private func scopedItems() -> [WindowSwitcherItem] {
         guard let controller else { return [] }
         let manager = controller.workspaceManager
         let byToken = Dictionary(uniqueKeysWithValues: items.map { ($0.handle.id, $0) })
-        let scoped = Self.workspaces(
+        let managed = Self.workspaces(
             in: scope,
             manager: manager,
             activeWorkspaceId: workspaceId,
@@ -217,8 +224,9 @@ extension WindowSwitcherController {
                 return item
             }
         }
-        guard controller.settings.windowSwitcher.order == .lastUsed else { return scoped }
-        return WindowSwitcherOrder.lastUsed.orderedItems(scoped, recent: listedRecency(manager: manager))
+        let own = [scopedOwnItem()].compactMap { $0 }
+        guard controller.settings.windowSwitcher.order == .lastUsed else { return managed + own }
+        return WindowSwitcherOrder.lastUsed.orderedItems(managed, recent: listedRecency(manager: manager)) + own
     }
 
     private func listedToken(_ token: WindowToken, manager: WorkspaceManager) -> WindowToken {
@@ -300,7 +308,8 @@ extension WindowSwitcherController {
 
     private func captureVisibleItems(_ displayed: [WindowSwitcherItem]) {
         guard isVisible, let controller else { return }
-        previewHandles = displayed.filter { !$0.isMinimized }.map(\.handle)
+        let capturable = displayed.filter { !$0.isMinimized && $0.ownWindow == nil }
+        previewHandles = capturable.map(\.handle)
         isReconcilingPreviews = true
         defer {
             isReconcilingPreviews = false
@@ -322,10 +331,10 @@ extension WindowSwitcherController {
             represented: Set(controller.workspaceManager.allEntries().compactMap {
                 controller.workspaceManager.handle(for: $0.token)
             }),
-            visible: displayed.filter { !$0.isMinimized }.map {
+            visible: capturable.map {
                 OverviewPreviewRequest(handle: $0.handle, pixelWidth: Int(220 * scale), pixelHeight: Int(180 * scale))
             },
-            prioritizing: displayed.first { $0.handle.id == selection.selected }?.handle,
+            prioritizing: capturable.first { $0.handle.id == selection.selected }?.handle,
             firstFrameOnly: true
         )
     }
@@ -350,15 +359,26 @@ extension WindowSwitcherController {
         else { return }
         selection.select(token)
         render()
+        if let window = target.ownWindow {
+            window.performClose(nil)
+            refreshWindows()
+            return
+        }
         if !controller.windowActionHandler.closeWindow(handle: target.handle) { NSSound.beep() }
     }
 
     private func commit(focusOrigin: ManagedFocusOrigin) {
         guard isVisible else { return }
-        let target = selectedHandle()
+        let target = scopedItems().first { $0.handle.id == selection.selected }
         dismiss()
         guard let target else { return }
-        activate(target, focusOrigin: focusOrigin)
+        if let window = target.ownWindow {
+            NSApp.activate(ignoringOtherApps: true)
+            if window.isMiniaturized { window.deminiaturize(nil) }
+            window.makeKeyAndOrderFront(nil)
+            return
+        }
+        activate(target.handle, focusOrigin: focusOrigin)
     }
 
     private func selectedHandle() -> WindowHandle? {
@@ -409,5 +429,42 @@ extension WindowSwitcherController {
             return .noChange
         }
         return activate(target, focusOrigin: .keyboardOrProgrammatic)
+    }
+
+    fileprivate static func token(for window: NSWindow) -> WindowToken {
+        WindowToken(pid: getpid(), windowId: window.windowNumber)
+    }
+
+    static func includesOwnWindow(
+        frame: CGRect,
+        in scope: WindowSwitcherScope,
+        monitors: [Monitor],
+        monitorId: Monitor.ID?
+    ) -> Bool {
+        scope == .allWorkspaces || scope == .visibleWorkspaces || frame.center.monitorApproximation(in: monitors)?.id == monitorId
+    }
+
+    fileprivate func makeOwnItem(_ window: NSWindow, controller: WMController) -> WindowSwitcherItem {
+        let app = controller.appInfoCache.info(for: getpid())
+        return WindowSwitcherItem(
+            handle: WindowHandle(id: Self.token(for: window)),
+            title: window.title,
+            appName: app?.name ?? "OmniWM",
+            icon: app?.icon ?? NSApp.applicationIconImage,
+            workspaceName: "",
+            isMinimized: window.isMiniaturized,
+            ownWindow: window
+        )
+    }
+
+    fileprivate func scopedOwnItem() -> WindowSwitcherItem? {
+        guard let controller, var item = items.first(where: { $0.ownWindow != nil }), let window = item.ownWindow,
+              window.isVisible || window.isMiniaturized,
+              Self.includesOwnWindow(
+                  frame: window.frame, in: scope, monitors: controller.workspaceManager.monitors, monitorId: monitorId
+              )
+        else { return nil }
+        item.isMinimized = window.isMiniaturized
+        return item
     }
 }
