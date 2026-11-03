@@ -29,6 +29,7 @@ extension SettingsExport {
         var revealModifier: WorkspaceBarRevealModifier
         var revealHoldMilliseconds: Double
         var hideInNativeFullscreen: Bool
+        var hideOnTopEdge: Bool = false
         var height: Double
         var backgroundOpacity: Double
         var inactiveIconOpacity: Double?
@@ -80,6 +81,7 @@ extension SettingsExport.WorkspaceBar {
         revealModifier = try container.decode(WorkspaceBarRevealModifier.self, forKey: .revealModifier)
         revealHoldMilliseconds = try container.decode(Double.self, forKey: .revealHoldMilliseconds)
         hideInNativeFullscreen = try container.decode(Bool.self, forKey: .hideInNativeFullscreen)
+        hideOnTopEdge = try container.decode(.hideOnTopEdge, or: defaults.hideOnTopEdge)
         height = try container.decode(Double.self, forKey: .height)
         backgroundOpacity = try container.decode(Double.self, forKey: .backgroundOpacity)
         inactiveIconOpacity = try container.decodeIfPresent(Double.self, forKey: .inactiveIconOpacity)
@@ -115,6 +117,7 @@ extension SettingsExport.WorkspaceBar {
             revealModifier: .off,
             revealHoldMilliseconds: 200,
             hideInNativeFullscreen: false,
+            hideOnTopEdge: false,
             height: 24.0,
             backgroundOpacity: 0.1,
             inactiveIconOpacity: nil,

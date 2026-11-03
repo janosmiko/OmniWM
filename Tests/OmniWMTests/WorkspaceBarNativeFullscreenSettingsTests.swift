@@ -153,6 +153,65 @@ final class WorkspaceBarNativeFullscreenSettingsTests: XCTestCase {
         }
     }
 
+    func testHideOnTopEdgeRoundTripsAndDefaultsToFalseWhenMissing() throws {
+        XCTAssertFalse(SettingsExport.defaults().workspaceBar.hideOnTopEdge)
+        var export = SettingsExport.defaults()
+        export.workspaceBar.hideOnTopEdge = true
+        let encoded = String(decoding: try SettingsTOMLCodec.encode(export), as: UTF8.self)
+        XCTAssertTrue(encoded.contains("hideOnTopEdge = true\n"))
+        XCTAssertTrue(try SettingsTOMLCodec.decode(Data(encoded.utf8)).workspaceBar.hideOnTopEdge)
+
+        let withoutKey = encoded.replacingOccurrences(of: "hideOnTopEdge = true\n", with: "")
+        XCTAssertFalse(try SettingsTOMLCodec.decode(Data(withoutKey.utf8)).workspaceBar.hideOnTopEdge)
+    }
+
+    @MainActor
+    func testTopEdgeHidesTheBarWithoutChangingReservedLayoutSpace() {
+        let settings = makeSettingsStore()
+        settings.workspaceBar.enabled = true
+        settings.workspaceBar.reserveLayoutSpace = true
+        settings.workspaceBar.position = .belowMenuBar
+        settings.workspaceBar.hideOnTopEdge = true
+        let controller = WMController(settings: settings)
+        let builtIn = makeMonitor(displayId: 71_008, uuid: Self.builtInUUID, name: "Built-in", originX: 0)
+        controller.workspaceManager.applyMonitorConfigurationChange([builtIn])
+        let manager = controller.workspaceBarManager
+        manager.setup(controller: controller, settings: settings)
+        manager.rebuildAutoHideTargets()
+        XCTAssertTrue(manager.needsAutoHideMouseMoves)
+        let reservedBefore = controller.insetWorkingFrame(for: builtIn)
+
+        manager.handleAutoHideMouseMoved(at: CGPoint(x: 700, y: 900))
+        XCTAssertFalse(controller.isWorkspaceBarVisible(on: builtIn))
+        XCTAssertTrue(controller.isWorkspaceBarConfiguredVisible(
+            on: builtIn, resolved: settings.workspaceBar.resolved(for: builtIn)
+        ))
+        XCTAssertEqual(controller.insetWorkingFrame(for: builtIn), reservedBefore)
+
+        settings.workspaceBar.hideOnTopEdge = false
+        manager.rebuildAutoHideTargets()
+        XCTAssertFalse(manager.needsAutoHideMouseMoves)
+        XCTAssertTrue(controller.isWorkspaceBarVisible(on: builtIn))
+    }
+
+    @MainActor
+    func testTopEdgeHidingIsOffWhileAutoHideIsOn() {
+        let settings = makeSettingsStore()
+        settings.workspaceBar.enabled = true
+        settings.workspaceBar.hideOnTopEdge = true
+        let controller = WMController(settings: settings)
+        let builtIn = makeMonitor(displayId: 71_009, uuid: Self.builtInUUID, name: "Built-in", originX: 0)
+        controller.workspaceManager.applyMonitorConfigurationChange([builtIn])
+        XCTAssertTrue(controller.canHideWorkspaceBarOnTopEdge(
+            on: builtIn, resolved: settings.workspaceBar.resolved(for: builtIn)
+        ))
+
+        settings.workspaceBar.autoHide = true
+        XCTAssertFalse(controller.canHideWorkspaceBarOnTopEdge(
+            on: builtIn, resolved: settings.workspaceBar.resolved(for: builtIn)
+        ))
+    }
+
     @MainActor
     private func commitTopology(on controller: WMController, fullscreenDisplayUUID: String?) {
         let spaceIdsByUUID: [String: UInt64] = [Self.builtInUUID: 1, Self.externalUUID: 2]

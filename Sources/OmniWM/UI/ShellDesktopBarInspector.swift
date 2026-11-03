@@ -205,6 +205,10 @@ struct ShellDesktopBarInspector: View {
                 "hideInNativeFullscreen", value: style?.hideInNativeFullscreen ?? bar.hideInNativeFullscreen
             ))
             .help("Hide the bar on a monitor while it shows a native fullscreen window")
+            Toggle("Hide on Top Edge", isOn: binding(
+                "hideOnTopEdge", value: style?.hideOnTopEdge ?? bar.hideOnTopEdge
+            ))
+            .help("Hide the bar while the pointer is at the top of the monitor so the menu bar can show")
             Toggle("System Stats Button", isOn: Binding(
                 get: {
                     guard let config = editor.snapshot?.config else { return false }

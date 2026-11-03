@@ -251,6 +251,7 @@ struct WorkspaceBarProfileOverride: Equatable {
     var hoverPreviewsEnabled: Bool?
     var systemStatsButton: Bool?
     var hideInNativeFullscreen: Bool?
+    var hideOnTopEdge: Bool?
     var notificationBadges: WorkspaceBarNotificationBadgeMode?
     var notificationBadgeRefreshIntervalSeconds: Double?
     var autoHideRevealDelayMilliseconds: Double?
@@ -273,7 +274,8 @@ struct WorkspaceBarProfileOverride: Equatable {
     static let flagKeys: [(key: String, path: WritableKeyPath<WorkspaceBarProfileOverride, Bool?> & Sendable)] = [
         ("hoverPreviewsEnabled", \.hoverPreviewsEnabled),
         ("systemStatsButton", \.systemStatsButton),
-        ("hideInNativeFullscreen", \.hideInNativeFullscreen)
+        ("hideInNativeFullscreen", \.hideInNativeFullscreen),
+        ("hideOnTopEdge", \.hideOnTopEdge)
     ]
 
     static let numberKeys: [BarNumberKey<WorkspaceBarProfileOverride>] = [
@@ -301,6 +303,12 @@ struct WorkspaceBarProfileOverride: Equatable {
             keys.append(key)
         }
         return keys.sorted()
+    }
+}
+
+extension WorkspaceBarSettings {
+    var resolvedHideOnTopEdge: Bool {
+        profileOverride?.hideOnTopEdge ?? hideOnTopEdge
     }
 }
 

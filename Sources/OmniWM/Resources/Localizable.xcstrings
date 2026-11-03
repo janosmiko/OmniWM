@@ -61458,6 +61458,7 @@
         }
       }
     },
+    "Hide on Top Edge" : {},
     "Hide the bar on a monitor while it shows a native fullscreen window" : {
       "localizations" : {
         "ja" : {
@@ -61582,6 +61583,7 @@
         }
       }
     },
+    "Hide the bar while the pointer is at the top of the monitor so the menu bar can show" : {},
     "Hide the workspace bar material, tint, and border while keeping its contents interactive." : {
       "localizations" : {
         "ja" : {
