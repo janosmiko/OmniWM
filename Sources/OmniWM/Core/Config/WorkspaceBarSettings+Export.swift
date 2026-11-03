@@ -35,6 +35,7 @@ extension WorkspaceBarSettings {
             revealModifier: revealModifier,
             revealHoldMilliseconds: revealHoldMilliseconds,
             hideInNativeFullscreen: hideInNativeFullscreen,
+            hideOnTopEdge: hideOnTopEdge,
             height: height,
             backgroundOpacity: backgroundOpacity,
             inactiveIconOpacity: inactiveIconOpacity,

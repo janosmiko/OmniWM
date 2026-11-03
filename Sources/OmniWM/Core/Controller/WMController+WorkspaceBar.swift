@@ -335,6 +335,7 @@ extension WMController {
     func isWorkspaceBarVisible(on monitor: Monitor, resolved: ResolvedBarSettings? = nil) -> Bool {
         let effective = resolved ?? settings.workspaceBar.resolved(for: monitor)
         guard isWorkspaceBarConfiguredVisible(on: monitor, resolved: effective) else { return false }
+        guard !workspaceBarManager.isTopEdgeHidden(on: monitor.id) else { return false }
         return !isWorkspaceBarSuppressedByNativeFullscreen(on: monitor, resolved: effective)
             && !workspaceBarManager.coversNativeMenuBarItems(on: monitor, resolved: effective)
     }
@@ -342,6 +343,16 @@ extension WMController {
     func canAutoHideWorkspaceBar(on monitor: Monitor, resolved: ResolvedBarSettings) -> Bool {
         resolved.autoHide && isWorkspaceBarEnabled(on: monitor, resolved: resolved)
             && !isWorkspaceBarSuppressedByNativeFullscreen(on: monitor, resolved: resolved)
+    }
+
+    func canHideWorkspaceBarOnTopEdge(on monitor: Monitor, resolved: ResolvedBarSettings) -> Bool {
+        settings.workspaceBar.resolvedHideOnTopEdge && !resolved.autoHide
+            && isWorkspaceBarEnabled(on: monitor, resolved: resolved)
+    }
+
+    func retainsHiddenWorkspaceBar(on monitor: Monitor, resolved: ResolvedBarSettings) -> Bool {
+        canAutoHideWorkspaceBar(on: monitor, resolved: resolved)
+            || canHideWorkspaceBarOnTopEdge(on: monitor, resolved: resolved)
     }
 
     private func isWorkspaceBarSuppressedByNativeFullscreen(

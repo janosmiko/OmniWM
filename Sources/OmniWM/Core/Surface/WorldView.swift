@@ -145,7 +145,7 @@ struct WorldView {
                         barFill: resolved.barFill,
                         barBorder: resolved.barBorder
                     ),
-                    retainWhileHidden: controller.canAutoHideWorkspaceBar(on: monitor, resolved: resolved)
+                    retainWhileHidden: controller.retainsHiddenWorkspaceBar(on: monitor, resolved: resolved)
                 )
             )
         }

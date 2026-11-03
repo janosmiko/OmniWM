@@ -134,6 +134,10 @@ final class WorkspaceBarSettings {
         didSet { onChange?() }
     }
 
+    var hideOnTopEdge = WorkspaceBarSettings.defaults.hideOnTopEdge {
+        didSet { onChange?() }
+    }
+
     var height = WorkspaceBarSettings.defaults.height {
         didSet { onChange?() }
     }
@@ -254,6 +258,7 @@ extension WorkspaceBarSettings {
             bar.revealHoldMilliseconds
         )
         hideInNativeFullscreen = bar.hideInNativeFullscreen
+        hideOnTopEdge = bar.hideOnTopEdge
         height = bar.height
         backgroundOpacity = bar.backgroundOpacity
         inactiveIconOpacity = bar.inactiveIconOpacity

@@ -5,7 +5,39 @@ import AppKit
 
 extension WorkspaceBarManager {
     var needsAutoHideMouseMoves: Bool {
-        !autoHideTargets.isEmpty
+        !autoHideTargets.isEmpty || !topEdgeMonitors.isEmpty
+    }
+
+    func isTopEdgeHidden(on monitorId: Monitor.ID) -> Bool {
+        topEdgeState.hidden.contains(monitorId)
+    }
+
+    private func handleTopEdgeMouseMoved(at pointer: CGPoint) {
+        guard !topEdgeMonitors.isEmpty || !topEdgeState.hidden.isEmpty else { return }
+        let changed = topEdgeState.update(
+            pointer: pointer,
+            monitors: topEdgeMonitors,
+            now: ProcessInfo.processInfo.systemUptime,
+            menuOpen: PopUpMenuProbe.isMenuOnScreen
+        )
+        let pending = topEdgeState.pendingReveals
+        for id in topEdgeMonitors.map(\.id) {
+            guard pending.contains(id) else {
+                topEdgeDelays.cancel(id)
+                continue
+            }
+            topEdgeDelays.schedule(
+                revealing: true,
+                for: id,
+                afterMilliseconds: WorkspaceBarTopEdgeState.revealDelay * 1000
+            ) { [weak self] in
+                guard let self, let controller else { return }
+                handleTopEdgeMouseMoved(at: controller.currentMouseLocation())
+            }
+        }
+        if changed {
+            controller?.requestWorkspaceBarRefresh()
+        }
     }
 
     func isPointerRevealed(on monitorId: Monitor.ID) -> Bool {
@@ -13,6 +45,7 @@ extension WorkspaceBarManager {
     }
 
     func handleAutoHideMouseMoved(at pointer: CGPoint) {
+        handleTopEdgeMouseMoved(at: pointer)
         handleShellEdgeHover(at: pointer)
         guard needsAutoHideMouseMoves || !autoHideState.revealed.isEmpty || !autoHideDelays.pendingIds.isEmpty
         else { return }
@@ -90,6 +123,15 @@ extension WorkspaceBarManager {
                 isVisible: instance.primary.panel.isVisible,
                 isPinned: false
             )
+        }
+        topEdgeMonitors = controller.workspaceManager.monitors.compactMap { monitor in
+            let resolved = controller.settings.workspaceBar.resolved(for: monitor)
+            guard controller.canHideWorkspaceBarOnTopEdge(on: monitor, resolved: resolved) else { return nil }
+            return (monitor.id, monitor.frame)
+        }
+        let topEdgeIds = Set(topEdgeMonitors.map(\.id))
+        for id in Array(topEdgeDelays.pendingIds) where !topEdgeIds.contains(id) {
+            topEdgeDelays.cancel(id)
         }
         controller.mouseEventHandler.reconcileMouseMoveSubscription()
         if needsAutoHideMouseMoves {

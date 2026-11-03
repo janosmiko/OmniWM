@@ -43,6 +43,9 @@ final class WorkspaceBarManager {
     var autoHideTargets: [WorkspaceBarAutoHideTarget] = []
     var autoHideState = WorkspaceBarAutoHideState()
     let autoHideDelays = WorkspaceBarAutoHideDelays()
+    var topEdgeState = WorkspaceBarTopEdgeState()
+    var topEdgeMonitors: [(id: Monitor.ID, frame: CGRect)] = []
+    let topEdgeDelays = WorkspaceBarAutoHideDelays()
     var hoverPreview: WorkspaceBarHoverPreviewController?
     let notificationBadges: WorkspaceBarBadgeService
     var notificationBadgeTargetsByMonitor: [Monitor.ID: Set<String>] = [:]
@@ -276,7 +279,9 @@ final class WorkspaceBarManager {
 
     func cleanup(keepingShell: Bool = false) {
         autoHideDelays.cancelAll()
+        topEdgeDelays.cancelAll()
         autoHideTargets = []
+        topEdgeMonitors = []
         handleAutoHideMouseMoved(at: .zero)
         controller?.mouseEventHandler.reconcileMouseMoveSubscription()
         notificationBadgeTargetsByMonitor.removeAll()
