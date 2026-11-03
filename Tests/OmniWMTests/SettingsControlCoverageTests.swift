@@ -36,6 +36,7 @@ final class SettingsControlCoverageTests: XCTestCase {
             .workspaceBarHeight,
             .workspaceBarHideEmptyWorkspaces,
             .workspaceBarHideInNativeFullscreen,
+            .workspaceBarHideOnTopEdge,
             .workspaceBarHoverPreviewsEnabled,
             .workspaceBarInactiveIconOpacity,
             .workspaceBarNotchActiveZoneWidth,

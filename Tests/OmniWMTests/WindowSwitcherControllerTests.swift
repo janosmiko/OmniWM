@@ -583,7 +583,11 @@ final class WindowSwitcherControllerTests: XCTestCase {
         }
     }
 
-    private func makePresentationFixture(windowCount: Int, monitorCount: Int = 1) throws -> PresentationFixture {
+    private func makePresentationFixture(
+        windowCount: Int,
+        monitorCount: Int = 1,
+        ownWindow: NSWindow? = nil
+    ) throws -> PresentationFixture {
         let registry = OwnedWindowRegistry(surfaceCoordinator: SurfaceCoordinator())
         let controller = WindowAdmissionTestSupport.controller(
             prefix: "OmniWMWindowSwitcherPresentationTests", ownedWindowRegistry: registry
@@ -622,7 +626,8 @@ final class WindowSwitcherControllerTests: XCTestCase {
                 hotkeys.windowSwitcherInput.beginExternalSession(holding: flags)
                 if modifiers.releasesWhenArmed { modifiers.flags = [] }
                 return hotkeys.windowSwitcherInput.generation
-            }
+            },
+            ownWindowProvider: { ownWindow }
         )
         controller.windowSwitcherControllerStorage = switcher
         return PresentationFixture(
@@ -708,11 +713,121 @@ final class WindowSwitcherControllerTests: XCTestCase {
         XCTAssertEqual(ids(.allWorkspaces, monitor: main), [one, two, three])
     }
 
+    func testOwnWindowScopeRuleFollowsSwitcherMonitor() {
+        let main = Monitor(
+            id: .init(displayId: 93_001), displayId: 93_001,
+            frame: CGRect(x: 0, y: 0, width: 1440, height: 900),
+            visibleFrame: CGRect(x: 0, y: 0, width: 1440, height: 860), hasNotch: false, name: "Main"
+        )
+        let other = Monitor(
+            id: .init(displayId: 93_002), displayId: 93_002,
+            frame: CGRect(x: 1440, y: 0, width: 1440, height: 900),
+            visibleFrame: CGRect(x: 1440, y: 0, width: 1440, height: 860), hasNotch: false, name: "Other"
+        )
+        let onMain = CGRect(x: 100, y: 100, width: 400, height: 300)
+        func includes(_ scope: WindowSwitcherScope, switcherOn monitor: Monitor) -> Bool {
+            WindowSwitcherController.includesOwnWindow(
+                frame: onMain, in: scope, monitors: [main, other], monitorId: monitor.id
+            )
+        }
+        XCTAssertTrue(includes(.allWorkspaces, switcherOn: other))
+        XCTAssertTrue(includes(.activeWorkspace, switcherOn: main))
+        XCTAssertFalse(includes(.activeWorkspace, switcherOn: other))
+        XCTAssertTrue(includes(.currentMonitor, switcherOn: main))
+        XCTAssertFalse(includes(.currentMonitor, switcherOn: other))
+    }
+
+    func testOwnWindowAppearsOnlyWhileVisibleOnSwitcherMonitor() throws {
+        for (isVisible, expectsOwn) in [(true, true), (false, false)] {
+            let own = SwitcherTestWindow(isVisible: isVisible, isKey: false)
+            let fixture = try makePresentationFixture(windowCount: 2, ownWindow: own)
+            defer {
+                fixture.switcher.shutdown()
+                fixture.driver.finish()
+                fixture.controller.layoutRefreshController.resetState()
+                fixture.controller.surfaceReconciler.cleanup()
+            }
+
+            fixture.switcher.handle(.begin(reverse: false, scope: .activeWorkspace))
+
+            let panel = try XCTUnwrap(fixture.registry.visibleWindows().first as? WindowSwitcherPanel)
+            let ids = tiles(in: try XCTUnwrap(panel.contentView)).map(\.handle.id)
+            XCTAssertEqual(ids, fixture.tokens + (expectsOwn ? [own.token] : []))
+        }
+    }
+
+    func testInitialSelectionSkipsOwnWindowWhenItIsKey() throws {
+        let own = SwitcherTestWindow(isVisible: true, isKey: true)
+        let fixture = try makePresentationFixture(windowCount: 2, ownWindow: own)
+        defer {
+            fixture.switcher.shutdown()
+            fixture.driver.finish()
+            fixture.controller.layoutRefreshController.resetState()
+            fixture.controller.surfaceReconciler.cleanup()
+        }
+
+        fixture.switcher.handle(.begin(reverse: false, scope: .activeWorkspace))
+
+        let panel = try XCTUnwrap(fixture.registry.visibleWindows().first as? WindowSwitcherPanel)
+        let cards = tiles(in: try XCTUnwrap(panel.contentView))
+        XCTAssertEqual(cards.map(\.handle.id), fixture.tokens + [own.token])
+        XCTAssertEqual(cards.filter { $0.layer?.borderWidth == 3 }.map(\.handle.id), [fixture.tokens[0]])
+    }
+
+    func testOwnWindowIsReachableByCyclingFromManagedWindow() throws {
+        let own = SwitcherTestWindow(isVisible: true, isKey: false)
+        let fixture = try makePresentationFixture(windowCount: 1, ownWindow: own)
+        defer {
+            fixture.switcher.shutdown()
+            fixture.driver.finish()
+            fixture.controller.layoutRefreshController.resetState()
+            fixture.controller.surfaceReconciler.cleanup()
+        }
+
+        fixture.switcher.handle(.begin(reverse: false, scope: .activeWorkspace))
+
+        let panel = try XCTUnwrap(fixture.registry.visibleWindows().first as? WindowSwitcherPanel)
+        let cards = tiles(in: try XCTUnwrap(panel.contentView))
+        XCTAssertEqual(cards.filter { $0.layer?.borderWidth == 3 }.map(\.handle.id), [own.token])
+    }
+
     func testScopeToggleCyclesThroughEveryScope() {
         XCTAssertEqual(WindowSwitcherScope.activeWorkspace.next(offeringVisibleWorkspaces: true), .currentMonitor)
         XCTAssertEqual(WindowSwitcherScope.currentMonitor.next(offeringVisibleWorkspaces: true), .visibleWorkspaces)
         XCTAssertEqual(WindowSwitcherScope.currentMonitor.next(offeringVisibleWorkspaces: false), .allWorkspaces)
         XCTAssertEqual(WindowSwitcherScope.visibleWorkspaces.next(offeringVisibleWorkspaces: true), .allWorkspaces)
         XCTAssertEqual(WindowSwitcherScope.allWorkspaces.next(offeringVisibleWorkspaces: true), .activeWorkspace)
+    }
+}
+
+@MainActor
+private final class SwitcherTestWindow: NSWindow {
+    private let fakeVisible: Bool
+    private let fakeKey: Bool
+
+    var token: WindowToken {
+        WindowToken(pid: getpid(), windowId: windowNumber)
+    }
+
+    init(isVisible: Bool, isKey: Bool) {
+        fakeVisible = isVisible
+        fakeKey = isKey
+        super.init(
+            contentRect: CGRect(x: 100, y: 100, width: 400, height: 300),
+            styleMask: [.titled], backing: .buffered, defer: true
+        )
+        isReleasedWhenClosed = false
+    }
+
+    override var isVisible: Bool {
+        fakeVisible
+    }
+
+    override var isKeyWindow: Bool {
+        fakeKey
+    }
+
+    override var windowNumber: Int {
+        99_001
     }
 }

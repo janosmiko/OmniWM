@@ -93,7 +93,8 @@ final class WindowSwitcherTile: NSView {
         case .activeWorkspace: 0
         case .currentMonitor,
              .visibleWorkspaces,
-             .allWorkspaces: layoutWorkspaceBadge(item.workspaceName, size: size)
+             .allWorkspaces:
+            item.workspaceName.isEmpty ? 0 : layoutWorkspaceBadge(item.workspaceName, size: size)
         }
         let title = NSTextField(labelWithString: WindowSwitcherTitle.label(appName: item.appName, title: item.title))
         title.font = .systemFont(ofSize: 12, weight: .medium)
@@ -151,6 +152,10 @@ final class WindowSwitcherTile: NSView {
     func setCapturePending(_ pending: Bool) {
         if item.isMinimized {
             unavailable.stringValue = "Minimized"
+            return
+        }
+        if item.ownWindow != nil {
+            unavailable.stringValue = String(localized: "Preview unavailable")
             return
         }
         unavailable.stringValue = !hasCaptureAccess

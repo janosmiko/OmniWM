@@ -493,11 +493,11 @@ export type OmniWMSettings = {
         showMenuItems: boolean?,
     }?,
     windowSwitcher: {
-        commandTab: ("disabled" | "remembered" | "activeWorkspace" | "visibleWorkspaces" | "allWorkspaces")?,
+        commandTab: ("disabled" | "remembered" | "activeWorkspace" | "currentMonitor" | "visibleWorkspaces" | "allWorkspaces")?,
         enabled: boolean?,
-        optionTab: ("disabled" | "remembered" | "activeWorkspace" | "visibleWorkspaces" | "allWorkspaces")?,
+        optionTab: ("disabled" | "remembered" | "activeWorkspace" | "currentMonitor" | "visibleWorkspaces" | "allWorkspaces")?,
         order: ("omniLayout" | "lastUsed")?,
-        scope: ("allWorkspaces" | "visibleWorkspaces" | "activeWorkspace")?,
+        scope: ("allWorkspaces" | "visibleWorkspaces" | "activeWorkspace" | "currentMonitor")?,
         showFooter: boolean?,
     }?,
     workspaceBar: {
@@ -522,6 +522,7 @@ export type OmniWMSettings = {
         height: number?,
         hideEmptyWorkspaces: boolean?,
         hideInNativeFullscreen: boolean?,
+        hideOnTopEdge: boolean?,
         hoverPreviewsEnabled: boolean?,
         iconOverrides: { [string]: string }?,
         inactiveIconOpacity: number?,

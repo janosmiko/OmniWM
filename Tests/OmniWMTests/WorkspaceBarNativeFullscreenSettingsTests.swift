@@ -157,12 +157,12 @@ final class WorkspaceBarNativeFullscreenSettingsTests: XCTestCase {
         XCTAssertFalse(SettingsExport.defaults().workspaceBar.hideOnTopEdge)
         var export = SettingsExport.defaults()
         export.workspaceBar.hideOnTopEdge = true
-        let encoded = String(decoding: try SettingsTOMLCodec.encode(export), as: UTF8.self)
-        XCTAssertTrue(encoded.contains("hideOnTopEdge = true\n"))
-        XCTAssertTrue(try SettingsTOMLCodec.decode(Data(encoded.utf8)).workspaceBar.hideOnTopEdge)
+        let encoded = try SettingsLuauDocument.initialSource(export)
+        XCTAssertTrue(String(decoding: encoded, as: UTF8.self).contains("hideOnTopEdge = true"))
+        XCTAssertTrue(try SettingsLuauFixture.decode(encoded).workspaceBar.hideOnTopEdge)
 
-        let withoutKey = encoded.replacingOccurrences(of: "hideOnTopEdge = true\n", with: "")
-        XCTAssertFalse(try SettingsTOMLCodec.decode(Data(withoutKey.utf8)).workspaceBar.hideOnTopEdge)
+        let withoutKey = SettingsLuauFixture.source(["workspaceBar": .record([:])])
+        XCTAssertFalse(try SettingsLuauFixture.decode(withoutKey).workspaceBar.hideOnTopEdge)
     }
 
     @MainActor
