@@ -5,7 +5,8 @@ import CoreGraphics
 import Foundation
 
 struct WorkspaceBarTopEdgeState {
-    static let hideDistance: CGFloat = 10
+    /// One point of slack because fractional pointer positions can stop just under maxY.
+    static let hideDistance: CGFloat = 1
     static let holdDistance: CGFloat = 50
     static let revealDelay: TimeInterval = 0.15
     static let menuProbeInterval: TimeInterval = 0.25

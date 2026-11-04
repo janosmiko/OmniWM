@@ -24,10 +24,10 @@ final class WorkspaceBarTopEdgeStateTests: XCTestCase {
         _ = state.update(pointer: pointer, monitors: monitors, now: now, menuOpen: { menuOpen })
     }
 
-    func testHidesWithinTenPointsOfTheTop() {
+    func testDoesNotHideNearButBelowTheTopEdge() {
         var state = WorkspaceBarTopEdgeState()
-        update(&state, CGPoint(x: 500, y: 790), at: 0)
-        XCTAssertEqual(state.hidden, [left])
+        update(&state, CGPoint(x: 500, y: 795), at: 0)
+        XCTAssertTrue(state.hidden.isEmpty)
     }
 
     func testTopEdgeIsInclusive() {
@@ -51,11 +51,11 @@ final class WorkspaceBarTopEdgeStateTests: XCTestCase {
         XCTAssertTrue(state.pendingReveals.isEmpty)
     }
 
-    func testBandBoundariesAreTenInclusiveAndFiftyExclusive() {
+    func testBandBoundariesAreOneInclusiveAndFiftyExclusive() {
         var state = WorkspaceBarTopEdgeState()
-        update(&state, CGPoint(x: 500, y: 789), at: 0)
+        update(&state, CGPoint(x: 500, y: 798), at: 0)
         XCTAssertTrue(state.hidden.isEmpty)
-        update(&state, CGPoint(x: 500, y: 790), at: 0)
+        update(&state, CGPoint(x: 500, y: 799), at: 0)
         XCTAssertEqual(state.hidden, [left])
         update(&state, CGPoint(x: 500, y: 751), at: 1)
         XCTAssertTrue(state.pendingReveals.isEmpty)
