@@ -75,16 +75,24 @@ struct WorkspaceBarTopEdgeState {
 enum PopUpMenuProbe {
     /// Own windows are skipped because the bar can sit at the pop-up menu level.
     static func isMenuOnScreen() -> Bool {
-        let layer = Int(CGWindowLevelForKey(.popUpMenuWindow))
-        let ownPid = Int(ProcessInfo.processInfo.processIdentifier)
         var count: UInt32 = 0
         var ids = [CGDirectDisplayID](repeating: 0, count: 16)
         CGGetActiveDisplayList(UInt32(ids.count), &ids, &count)
-        let displays = ids.prefix(Int(count)).map { CGDisplayBounds($0) }
         let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+        return containsMenu(
+            windows,
+            ownPid: Int(ProcessInfo.processInfo.processIdentifier),
+            displays: ids.prefix(Int(count)).map { CGDisplayBounds($0) }
+        )
+    }
+
+    /// Fully transparent windows are skipped because some menu bar apps (Crisp) keep one at this level all the time.
+    static func containsMenu(_ windows: [[String: Any]], ownPid: Int, displays: [CGRect]) -> Bool {
+        let layer = Int(CGWindowLevelForKey(.popUpMenuWindow))
         return windows.contains { window in
             guard (window[kCGWindowLayer as String] as? Int) == layer,
                   (window[kCGWindowOwnerPID as String] as? Int) != ownPid,
+                  (window[kCGWindowAlpha as String] as? Double ?? 1) > 0,
                   let bounds = window[kCGWindowBounds as String] as? NSDictionary,
                   let frame = CGRect(dictionaryRepresentation: bounds as CFDictionary)
             else { return false }

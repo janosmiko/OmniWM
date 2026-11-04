@@ -134,4 +134,20 @@ final class WorkspaceBarTopEdgeStateTests: XCTestCase {
         _ = state.update(pointer: .zero, monitors: [monitors[1]], now: 1, menuOpen: { false })
         XCTAssertTrue(state.hidden.isEmpty)
     }
+
+    func testMenuProbeIgnoresTransparentPopUpWindows() {
+        let layer = Int(CGWindowLevelForKey(.popUpMenuWindow))
+        let displays = [CGRect(x: 0, y: 0, width: 1_000, height: 800)]
+        func window(alpha: Double) -> [String: Any] {
+            [
+                kCGWindowLayer as String: layer,
+                kCGWindowOwnerPID as String: 42,
+                kCGWindowAlpha as String: alpha,
+                kCGWindowBounds as String: CGRect(x: 750, y: 31, width: 388, height: 388)
+                    .dictionaryRepresentation
+            ]
+        }
+        XCTAssertFalse(PopUpMenuProbe.containsMenu([window(alpha: 0)], ownPid: 1, displays: displays))
+        XCTAssertTrue(PopUpMenuProbe.containsMenu([window(alpha: 1)], ownPid: 1, displays: displays))
+    }
 }
