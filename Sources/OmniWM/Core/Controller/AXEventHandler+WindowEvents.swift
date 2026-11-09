@@ -8,6 +8,8 @@ extension AXEventHandler {
     func handleCGSEvent(_ event: CGSWindowEvent) {
         guard let controller else { return }
 
+        if Self.mayChangeAppFullscreen(event) { controller.scheduleAppFullscreenRefresh() }
+
         switch event {
         case let .created(windowId, spaceId):
             beginWindowSubscriptionIdentityTransition()
@@ -56,6 +58,15 @@ extension AXEventHandler {
 
         case let .titleChanged(windowId):
             handleWindowTitleChanged(windowId: windowId)
+        }
+    }
+
+    private static func mayChangeAppFullscreen(_ event: CGSWindowEvent) -> Bool {
+        switch event {
+        case .frameChanged,
+             .orderChanged,
+             .titleChanged: false
+        default: true
         }
     }
 

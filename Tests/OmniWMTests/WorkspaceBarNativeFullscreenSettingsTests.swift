@@ -121,6 +121,26 @@ final class WorkspaceBarNativeFullscreenSettingsTests: XCTestCase {
     }
 
     @MainActor
+    func testBarHidesOnTheDisplayThatTheFrontmostAppCovers() {
+        let settings = makeSettingsStore()
+        settings.workspaceBar.enabled = true
+        let controller = WMController(settings: settings)
+        let builtIn = makeMonitor(displayId: 71_008, uuid: Self.builtInUUID, name: "Built-in", originX: 0)
+        let external = makeMonitor(displayId: 71_009, uuid: Self.externalUUID, name: "External", originX: 1_440)
+        controller.workspaceManager.applyMonitorConfigurationChange([builtIn, external])
+
+        controller.appFullscreen.displayIds = [builtIn.displayId]
+        XCTAssertTrue(controller.isWorkspaceBarVisible(on: builtIn))
+
+        settings.workspaceBar.hideInNativeFullscreen = true
+        XCTAssertFalse(controller.isWorkspaceBarVisible(on: builtIn))
+        XCTAssertTrue(controller.isWorkspaceBarVisible(on: external))
+
+        controller.appFullscreen.displayIds = []
+        XCTAssertTrue(controller.isWorkspaceBarVisible(on: builtIn))
+    }
+
+    @MainActor
     func testRawSkyLightDisplayIdentifiersStillHideTheBar() {
         for rawIdentifier in ["Main", "71005"] {
             let settings = makeSettingsStore()

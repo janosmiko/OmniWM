@@ -137,6 +137,7 @@ final class WMController {
     let floatDemotionTracker = FloatDemotionTracker()
     @ObservationIgnored
     var hiddenWorkspaceBarMonitorIds: Set<Monitor.ID> = []
+    @ObservationIgnored var appFullscreen = (displayIds: Set<CGDirectDisplayID>(), isRefreshScheduled: false)
     @ObservationIgnored
     var isWorkspaceBarRevealHeld = false
     @ObservationIgnored
