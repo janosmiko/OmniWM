@@ -132,6 +132,20 @@ extension WMController {
         surfaceReconciler.noteWorldChanged()
     }
 
+    /// Window events come in bursts, so the WindowServer query runs once per run loop turn.
+    func scheduleAppFullscreenRefresh() {
+        guard settings.workspaceBar.resolvedHideInNativeFullscreen, !appFullscreen.isRefreshScheduled else { return }
+        appFullscreen.isRefreshScheduled = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            appFullscreen.isRefreshScheduled = false
+            let covered = AppFullscreenProbe.coveredDisplays()
+            guard covered != appFullscreen.displayIds else { return }
+            appFullscreen.displayIds = covered
+            surfaceReconciler.noteWorldChanged()
+        }
+    }
+
     func updateWorkspaceBarNotificationBadgeSettings() {
         workspaceBarManager.syncNotificationBadges()
     }
@@ -362,6 +376,7 @@ extension WMController {
         guard settings.workspaceBar.resolvedHideInNativeFullscreen || resolved.notchMode == .fillLeftOfNotch else {
             return false
         }
+        if appFullscreen.displayIds.contains(monitor.displayId) { return true }
         let topology = workspaceManager.spaceTopology
         guard topology.isPopulated else { return false }
         return topology.isDisplayShowingFullscreenSpace(on: monitor) == true

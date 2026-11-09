@@ -73,7 +73,7 @@ Configure position, height, and appearance in Settings:
 - **Reveal on modifier hold** — reveal automatically hidden bars while holding a chosen modifier. Displays with automatic hiding off keep their bars visible.
 - **Hide empty workspaces** — omit chips for workspaces with no windows.
 - **Reserve layout space** — reserve space at the bar's selected edge for tiled and layout-fullscreen windows.
-- **Hide in Native Fullscreen** — hide the bar on a monitor while that monitor shows a macOS native fullscreen window, and bring it back on exit; reserved tiled layout space is left untouched so windows do not shuffle around the fullscreen session.
+- **Hide in Native Fullscreen** — hide the bar on a monitor while that monitor shows a macOS native fullscreen window or a frontmost app window that covers the whole monitor, such as a game, and bring it back on exit; reserved tiled layout space is left untouched so windows do not shuffle around the fullscreen session.
 - **Custom accent and text colors**.
 - **Per-monitor overrides** — change an individual display's bar independently.
 

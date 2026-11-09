@@ -144,6 +144,7 @@ final class WMController {
     }
 
     @ObservationIgnored private(set) var workspaceBarVisibilityRevision: UInt64 = 0
+    @ObservationIgnored var appFullscreen = (displayIds: Set<CGDirectDisplayID>(), isRefreshScheduled: false)
     @ObservationIgnored var isWorkspaceBarRevealHeld = false
     @ObservationIgnored var barWindowLayoutDemanded = false
     @ObservationIgnored var visibleContainersDemanded = false
