@@ -191,7 +191,8 @@ extension WindowSwitcherController {
                 isMinimized: entry.observedState.isMinimized
             )
         }
-        return managed + [own].compactMap { $0 }
+        guard let own, !managed.contains(where: { $0.handle.id == own.handle.id }) else { return managed }
+        return managed + [own]
     }
 
     private func scopedItems() -> [WindowSwitcherItem] {

@@ -774,6 +774,26 @@ final class WindowSwitcherControllerTests: XCTestCase {
         XCTAssertEqual(cards.filter { $0.layer?.borderWidth == 3 }.map(\.handle.id), [fixture.tokens[0]])
     }
 
+    func testOwnWindowThatIsAlsoManagedAppearsOnce() throws {
+        let own = SwitcherTestWindow(isVisible: true, isKey: false)
+        let fixture = try makePresentationFixture(windowCount: 1, ownWindow: own)
+        defer {
+            fixture.switcher.shutdown()
+            fixture.driver.finish()
+            fixture.controller.layoutRefreshController.resetState()
+            fixture.controller.surfaceReconciler.cleanup()
+        }
+        let manager = fixture.controller.workspaceManager
+        let workspaceId = try XCTUnwrap(manager.workspaceId(for: "1", createIfMissing: false))
+        _ = WindowAdmissionTestSupport.track(own.token, in: workspaceId, controller: fixture.controller)
+
+        fixture.switcher.handle(.begin(reverse: false, scope: .activeWorkspace))
+
+        let panel = try XCTUnwrap(fixture.registry.visibleWindows().first as? WindowSwitcherPanel)
+        let ids = tiles(in: try XCTUnwrap(panel.contentView)).map(\.handle.id)
+        XCTAssertEqual(ids.filter { $0 == own.token }.count, 1)
+    }
+
     func testOwnWindowIsReachableByCyclingFromManagedWindow() throws {
         let own = SwitcherTestWindow(isVisible: true, isKey: false)
         let fixture = try makePresentationFixture(windowCount: 1, ownWindow: own)
