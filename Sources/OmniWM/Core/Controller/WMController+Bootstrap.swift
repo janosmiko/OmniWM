@@ -115,6 +115,9 @@ extension WMController {
     }
 
     func configureWorldCallbacks() {
+        workspaceManager.floatingBoundsProvider = { [weak self] monitor in
+            self?.floatingBounds(for: monitor) ?? monitor.visibleFrame
+        }
         workspaceManager.onHostedFamilyWorkspaceChanged = { [weak self] token, workspace in
             self?.retargetHostedChildFocus(afterMoving: token, to: workspace)
         }

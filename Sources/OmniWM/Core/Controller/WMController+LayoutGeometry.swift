@@ -289,6 +289,14 @@ extension WMController {
         )
     }
 
+    func floatingBounds(for monitor: Monitor) -> CGRect {
+        computeWorkingArea(
+            parentArea: monitor.visibleFrame,
+            scale: backingScaleFactor(for: monitor),
+            struts: workspaceBarReservedInsets(for: monitor)
+        )
+    }
+
     func workspaceBarReservedInsets(for monitor: Monitor) -> Struts {
         let bar = workspaceBarBaseReservedInsets(for: monitor)
         guard let room = workspaceBarRoom(for: monitor) else { return bar }

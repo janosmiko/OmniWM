@@ -38,7 +38,9 @@ extension ShellAppWindowManager {
             var frame = window.frame
             frame.origin = CGPoint(x: parentWindow.frame.maxX, y: parentWindow.frame.maxY - frame.height)
             if let monitor = controller.workspaceManager.monitor(for: entry.workspaceId) {
-                frame = FloatingFrameGeometry.clamped(frame, in: monitor.visibleFrame)
+                frame = FloatingFrameGeometry.clamped(
+                    frame, in: controller.workspaceManager.floatingBounds(for: monitor)
+                )
             }
             window.setFrame(frame, display: false)
         }

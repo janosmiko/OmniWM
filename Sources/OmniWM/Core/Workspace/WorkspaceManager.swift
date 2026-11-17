@@ -38,6 +38,7 @@ final class WorkspaceManager {
         save: { [unowned self] in self.settings.savePersistedWindowRestoreCatalog($0) }
     )
     var persistedRestoreBundleIdProvider: ((pid_t) -> String?)?
+    var floatingBoundsProvider: ((Monitor) -> CGRect)?
 
     private(set) lazy var projections = WorkspaceProjectionCache(manager: self)
     var onGapsChanged: (() -> Void)?

@@ -103,7 +103,10 @@ extension OverviewStructuralActions {
                 ) else { return .unchanged }
                 mutation = transfer
             }
-            return .placedFloating(mutation, FloatingFrameGeometry.clamped(frame, in: monitor.visibleFrame))
+            return .placedFloating(
+                mutation,
+                FloatingFrameGeometry.clamped(frame, in: wmController.floatingBounds(for: monitor))
+            )
         }
     }
 
