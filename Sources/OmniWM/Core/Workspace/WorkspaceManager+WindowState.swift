@@ -222,7 +222,7 @@ extension WorkspaceManager {
         let targetMonitor = preferredMonitor
             ?? monitor(for: entry.workspaceId)
             ?? floatingState.referenceMonitorId.flatMap { monitor(byId: $0) }
-        let visibleFrame = targetMonitor?.visibleFrame ?? floatingState.lastFrame
+        let visibleFrame = targetMonitor.map(floatingBounds(for:)) ?? floatingState.lastFrame
 
         if let targetMonitor,
            floatingState.referenceMonitorId == targetMonitor.id || floatingState.normalizedOrigin == nil
@@ -239,6 +239,10 @@ extension WorkspaceManager {
             CGRect(origin: origin, size: floatingState.lastFrame.size),
             in: visibleFrame
         )
+    }
+
+    func floatingBounds(for monitor: Monitor) -> CGRect {
+        floatingBoundsProvider?(monitor) ?? monitor.visibleFrame
     }
 
     func normalizedFloatingOrigin(

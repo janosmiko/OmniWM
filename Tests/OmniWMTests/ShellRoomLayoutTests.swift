@@ -55,6 +55,26 @@ final class ShellRoomLayoutTests: XCTestCase {
         }
     }
 
+    func testFloatingFramesStayBelowTheReservedTopBar() throws {
+        let controller = fixture()
+        let monitor = monitor(menu: 24)
+        setRoom(WorkspaceBarRoom(edges: [.top: .init(value: 62, mode: .add)], displays: .all), on: controller)
+        let manager = controller.workspaceManager
+        manager.applyMonitorConfigurationChange([monitor])
+        let workspaceId = try XCTUnwrap(manager.workspaceId(for: "1", createIfMissing: true))
+        let token = manager.addWindow(
+            AXWindowRef(element: AXUIElementCreateApplication(842), windowId: 1),
+            pid: 842, windowId: 1, to: workspaceId, mode: .floating
+        )
+        let underBar = CGRect(x: 100, y: monitor.visibleFrame.maxY - 400, width: 600, height: 400)
+        manager.updateFloatingGeometry(frame: underBar, for: token, referenceMonitor: monitor)
+
+        let frame = try XCTUnwrap(manager.resolvedFloatingFrame(for: token, preferredMonitor: monitor))
+
+        XCTAssertEqual(frame.maxY, monitor.visibleFrame.maxY - 38)
+        XCTAssertEqual(frame.size, underBar.size)
+    }
+
     func testNotchAndMenuClearancesUseDistancesFromTheFrameTop() {
         let controller = fixture()
         let menu = CGFloat(24), notch = CGFloat(32), top = CGFloat(59)

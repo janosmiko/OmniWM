@@ -13,7 +13,7 @@ extension WMController {
               entry.layoutReason == .standard,
               let monitor = workspaceManager.monitorForWorkspace(entry.workspaceId)
         else { return false }
-        let targetFrame = FloatingFrameGeometry.clamped(frame, in: monitor.visibleFrame)
+        let targetFrame = FloatingFrameGeometry.clamped(frame, in: floatingBounds(for: monitor))
         workspaceManager.updateFloatingGeometry(
             frame: targetFrame, for: entry.token, referenceMonitor: monitor, restoreToFloating: true
         )

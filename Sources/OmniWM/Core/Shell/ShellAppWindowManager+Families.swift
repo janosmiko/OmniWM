@@ -47,7 +47,7 @@ extension ShellAppWindowManager {
             case .sheet:
                 manager.observeHostedWindowGeometry(frame: window.frame, for: entry.token)
             case .utility:
-                let frame = FloatingFrameGeometry.clamped(window.frame, in: monitor.visibleFrame)
+                let frame = FloatingFrameGeometry.clamped(window.frame, in: manager.floatingBounds(for: monitor))
                 _ = setFloatingFrame(frame, for: entry.token)
             }
         }
