@@ -39,6 +39,7 @@ final class WorkspaceManager {
     )
     var persistedRestoreBundleIdProvider: ((pid_t) -> String?)?
     var floatingBoundsProvider: ((Monitor) -> CGRect)?
+    var windowIsPinnedAboveNormalLevel: ((WindowToken) -> Bool)?
 
     private(set) lazy var projections = WorkspaceProjectionCache(manager: self)
     var onGapsChanged: (() -> Void)?

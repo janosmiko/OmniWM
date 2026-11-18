@@ -118,6 +118,9 @@ extension WMController {
         workspaceManager.floatingBoundsProvider = { [weak self] monitor in
             self?.floatingBounds(for: monitor) ?? monitor.visibleFrame
         }
+        workspaceManager.windowIsPinnedAboveNormalLevel = { [weak self] token in
+            (self?.axEventHandler.resolveWindowInfo(UInt32(token.windowId))?.level ?? 0) > 0
+        }
         workspaceManager.onHostedFamilyWorkspaceChanged = { [weak self] token, workspace in
             self?.retargetHostedChildFocus(afterMoving: token, to: workspace)
         }

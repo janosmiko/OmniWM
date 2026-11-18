@@ -44,6 +44,9 @@ extension WorkspaceManager {
                 session.visibleWorkspaceId = workspaceId
             }
             workspaceVisibilityChanged = true
+            if let previousWorkspaceOnMonitor {
+                movePinnedFloatingWindows(from: previousWorkspaceOnMonitor, to: workspaceId)
+            }
         }
 
         updateWorkspace(workspaceId) { workspace in
@@ -75,5 +78,23 @@ extension WorkspaceManager {
         noteInvalidation(workspaceId: workspaceId, domains: [.workspace, .layout, .focus])
         if let previous { noteInvalidation(workspaceId: previous, domains: [.workspace, .layout, .focus]) }
         if notify { notifySessionStateChanged() }
+    }
+
+    // An app's own "float on top" (IINA, for example) keeps a window above normal level. That window stays on screen.
+    private func movePinnedFloatingWindows(
+        from source: WorkspaceDescriptor.ID,
+        to target: WorkspaceDescriptor.ID
+    ) {
+        guard let isPinned = windowIsPinnedAboveNormalLevel else { return }
+        for entry in entries(in: source)
+            where entry.mode == .floating
+            && entry.target.hostedMetadata?.role.parent == nil
+            && hiddenState(for: entry.token) == nil
+            && scratchpadIndex(for: entry.token) == nil
+            && !isWindowSuppressedByMacOS(entry)
+            && isPinned(entry.token)
+        {
+            setWorkspace(for: entry.token, to: target)
+        }
     }
 }
