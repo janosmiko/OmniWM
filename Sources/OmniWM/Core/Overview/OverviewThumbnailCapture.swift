@@ -15,7 +15,7 @@ final class OverviewThumbnailCapture {
     static let concurrentStartsLimit = 4
 
     private enum Status {
-        case queued, starting, running, completed, failed
+        case queued, starting, running, overdue, completed, failed // overdue: no first frame, as for a minimized window
     }
 
     private final class Source {
@@ -96,7 +96,7 @@ final class OverviewThumbnailCapture {
     }
 
     var hasPendingFirstFrames: Bool {
-        sources.values.contains { !$0.published && $0.status != .failed && $0.status != .completed }
+        sources.values.contains { !$0.published && [.queued, .starting, .running].contains($0.status) }
     }
 
     var cachedByteCount: Int {
@@ -310,7 +310,10 @@ extension OverviewThumbnailCapture {
         if start == nil {
             guard usesStrictCoverage, source.stopsAfterFirstFrame, !source.published,
                   source.status == .running, isCurrent(source)
-            else { return }
+            else {
+                if isCurrent(source), !source.published, source.status == .running { source.status = .overdue }
+                return onReadinessChange()
+            }
         }
         start?.cancel()
         FallbackFiringRecorder.shared.note(
