@@ -14,7 +14,7 @@ final class OverviewThumbnailCapture {
     private static var nextCacheId: UInt64 = 0
 
     private enum Status {
-        case queued, starting, running, completed, failed
+        case queued, starting, running, overdue, completed, failed // overdue: no first frame, as for a minimized window
     }
 
     private final class Source {
@@ -90,7 +90,7 @@ final class OverviewThumbnailCapture {
     }
 
     var hasPendingFirstFrames: Bool {
-        sources.values.contains { !$0.published && $0.status != .failed && $0.status != .completed }
+        sources.values.contains { !$0.published && [.queued, .starting, .running].contains($0.status) }
     }
 
     var cachedByteCount: Int {
@@ -242,7 +242,10 @@ final class OverviewThumbnailCapture {
     }
 
     private func expireStart(of source: Source, key: ObjectIdentifier) {
-        guard let start = starts[source.id] else { return }
+        guard let start = starts[source.id] else {
+            if isCurrent(source), !source.published, source.status == .running { source.status = .overdue }
+            return onReadinessChange()
+        }
         start.cancel()
         FallbackFiringRecorder.shared.note(.capture, "overviewStreamStartTimeout")
         finishStarting(source, failed: true)
