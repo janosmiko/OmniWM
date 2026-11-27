@@ -282,9 +282,15 @@ end
 local function paint(pill, workspace: BarWorkspace, style: BarStyle, m: Metrics, occupied: boolean)
     pill.radius = look.radius(6 * m.scale)
     pill.hover = look.hover
-    pill.fill = if m.indicator == "pills" and workspace.focused then "foreground/0.1"
+    pill.fill = if m.capsule and m.indicator == "pills" then "surface"
+        elseif m.indicator == "pills" and workspace.focused then "foreground/0.1"
         elseif m.occupiedBackground and occupied and style.backgrounds then "foreground/0.08"
         elseif style.backgrounds then "foreground/0.04" else nil
+    if m.capsule and m.indicator == "pills" then
+        pill.radius = m.across / 2
+        pill.border = if workspace.focused then (if style.accents then "accent" else "foreground") else "border"
+        pill.borderWidth = if workspace.focused then 1 else 0.5
+    end
     if look.workspacePill then
         look.workspacePill(pill, workspace, style, m, occupied)
     end
@@ -431,8 +437,10 @@ function render(ctx: Context)
         end
     end
     if capsule then
-        pills.radius = look.radius(6 * m.scale)
-        pills.fill = "foreground/0.06"
+        pills.radius = m.across / 2
+        pills.fill = "surface"
+        pills.border = "border"
+        pills.borderWidth = 0.5
         pills[if m.vertical then "w" else "h"] = m.across
         pills.pad = 2
     end

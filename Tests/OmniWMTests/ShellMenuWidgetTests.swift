@@ -108,6 +108,24 @@ final class ShellMenuWidgetTests: XCTestCase {
         }
     }
 
+    func testLeadingWidgetsDrawSurfaceCapsulesOnATransparentBar() throws {
+        let config = ShellConfig.resolve(shellDirectory: shell)
+        var bar = bar(config, height: 32, vertical: false)
+        bar.style.transparent = true
+        bar.style.backgrounds = true
+        bar.workspaces = [ShellBarWorkspace(id: "1", name: "1", focused: false, windows: [])]
+        let cases = [("apple-menu", "dots"), ("app-menu", "dots"), ("workspaces", "dots"), ("workspaces", "pills")]
+        for (name, indicator) in cases {
+            let widget = try makeWidget(name, config: config, scale: 2)
+            setApp(widget, bundle: "com.apple.finder")
+            let settings = ShellServiceValue.object(["indicator": .bytes(Array(indicator.utf8))])
+            widget.set("settings") { settings.write(to: &$0) }
+            widget.render(bar)
+            let fills = widget.tree().compactMap { ShellRole(rawValue: Int($0.paint.fill.role & 0xFF) - 1) }
+            XCTAssertTrue(fills.contains(.surface), "\(name) \(indicator): \(fills)")
+        }
+    }
+
     private func renderMenus(
         _ config: ShellConfig,
         height: Double,
