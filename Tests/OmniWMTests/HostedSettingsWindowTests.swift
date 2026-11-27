@@ -33,6 +33,25 @@ final class HostedSettingsWindowTests: XCTestCase {
         XCTAssertEqual(metadata.icon, HostedWindowMetadata.settingsIcon)
     }
 
+    func testAdmittedSettingsWindowMovesBelowTheWorkspaceBar() throws {
+        let fixture = try HostedSettingsWindowFixture()
+        defer { fixture.close() }
+        let bar = fixture.controller.settings.workspaceBar
+        bar.enabled = true
+        bar.autoHide = false
+        bar.reserveLayoutSpace = false
+        bar.position = .overlappingMenuBar
+        bar.height = 28
+        let window = fixture.makeWindow()
+        window.setFrameOrigin(CGPoint(x: 200, y: fixture.monitor.visibleFrame.maxY - window.frame.height))
+
+        let token = try XCTUnwrap(fixture.admit(window))
+
+        let barBottom = fixture.monitor.visibleFrame.maxY - 28
+        XCTAssertEqual(window.frame.maxY, barBottom)
+        XCTAssertEqual(fixture.controller.workspaceManager.floatingState(for: token)?.lastFrame.maxY, barBottom)
+    }
+
     func testClosingTheSettingsWindowRemovesItsEntry() throws {
         let fixture = try HostedSettingsWindowFixture()
         defer { fixture.close() }

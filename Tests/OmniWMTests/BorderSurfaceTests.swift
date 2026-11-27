@@ -1519,7 +1519,8 @@ final class BorderSurfaceTests: XCTestCase {
         probe.complete(WindowServerInfo(id: 77, pid: 1234, level: 8, frame: .zero))
         await fulfillment(of: [resolved], timeout: failureBound)
         _ = applier.apply(desired(configRed, frame: latestFrame), forceOrdering: false)
-        XCTAssertEqual(recorder.orderCalls.last?.level, 8)
+        XCTAssertEqual(recorder.orderCalls.last?.order, .above)
+        XCTAssertEqual(recorder.orderCalls.last?.level, 9)
         XCTAssertEqual(
             recorder.layerPanels.last?.surfaceFrame,
             latestFrame.insetBy(dx: -4, dy: -4).integral
@@ -2313,5 +2314,20 @@ extension BorderSurfaceTests {
         controller.workspaceManager.setWindowMinimized(true, token: entry.token)
         XCTAssertNotNil(controller.niriEdgePictures.presentation(for: entry.token))
         XCTAssertNil(SurfaceDerivation.deriveBorder(world: world))
+    }
+
+    @MainActor
+    func testRingAboveItsTargetSitsOneLevelHigher() {
+        let recorder = BorderOperationsRecorder()
+        let window = BorderWindow(config: configRed, operations: recorder.operations())
+        defer { window.destroy() }
+
+        XCTAssertTrue(window.update(frame: frame, targetToken: token(), ordersAboveTarget: true))
+        XCTAssertEqual(recorder.orderCalls.last?.level, NSWindow.Level.normal.rawValue + 1)
+        XCTAssertEqual(recorder.orderCalls.last?.order, .above)
+
+        XCTAssertTrue(window.update(frame: frame, targetToken: token(), ordersAboveTarget: false))
+        XCTAssertEqual(recorder.orderCalls.last?.level, NSWindow.Level.normal.rawValue)
+        XCTAssertEqual(recorder.orderCalls.last?.order, .below)
     }
 }

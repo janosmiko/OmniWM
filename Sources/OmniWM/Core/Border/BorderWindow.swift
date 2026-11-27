@@ -208,7 +208,8 @@ final class BorderWindow {
             let levelChanged = level != appliedTargetLevel
             appliedTargetLevel = level
             if let layerPanel, ordersAtUnchangedLevel || levelChanged {
-                layerPanel.level = NSWindow.Level(rawValue: Int(level))
+                // A click raises the target before any reorder can follow, so a ring at the same level blinks behind it.
+                layerPanel.level = NSWindow.Level(rawValue: Int(level) + (appliedOrdersAboveTarget ? 1 : 0))
                 if isOrderedOutInWindowServer {
                     CATransaction.flush()
                     operations.orderWindow(wid, targetWid, .below)

@@ -71,7 +71,64 @@ final class ShellRoomLayoutTests: XCTestCase {
 
         let frame = try XCTUnwrap(manager.resolvedFloatingFrame(for: token, preferredMonitor: monitor))
 
-        XCTAssertEqual(frame.maxY, monitor.visibleFrame.maxY - 38)
+        XCTAssertEqual(frame.maxY, monitor.visibleFrame.maxY - 46)
+        XCTAssertEqual(frame.size, underBar.size)
+    }
+
+    func testFloatingFramesStayBelowABarThatReservesNoLayoutSpace() throws {
+        let controller = fixture()
+        controller.settings.workspaceBar.height = 28
+        let monitor = monitor()
+        let manager = controller.workspaceManager
+        manager.applyMonitorConfigurationChange([monitor])
+        XCTAssertEqual(controller.workspaceBarReservedInsets(for: monitor).top, 0)
+        let workspaceId = try XCTUnwrap(manager.workspaceId(for: "1", createIfMissing: true))
+        let token = manager.addWindow(
+            AXWindowRef(element: AXUIElementCreateApplication(843), windowId: 1),
+            pid: 843, windowId: 1, to: workspaceId, mode: .floating
+        )
+        let underBar = CGRect(x: 100, y: monitor.visibleFrame.maxY - 400, width: 600, height: 400)
+        manager.updateFloatingGeometry(frame: underBar, for: token, referenceMonitor: monitor)
+
+        let frame = try XCTUnwrap(manager.resolvedFloatingFrame(for: token, preferredMonitor: monitor))
+
+        XCTAssertEqual(frame.maxY, monitor.visibleFrame.maxY - 28)
+    }
+
+    func testFloatingFramesKeepTheOuterTopGapBelowTheBar() throws {
+        let controller = fixture(outer: 36)
+        controller.settings.workspaceBar.height = 28
+        let monitor = monitor()
+
+        XCTAssertEqual(controller.floatingBounds(for: monitor).maxY, monitor.visibleFrame.maxY - 36)
+    }
+
+    func testDraggedFloatingWindowMovesBelowTheBarAfterTheMouseButtonGoesUp() throws {
+        let controller = fixture()
+        controller.settings.workspaceBar.height = 28
+        let monitor = monitor()
+        let manager = controller.workspaceManager
+        manager.applyMonitorConfigurationChange([monitor])
+        let workspaceId = try XCTUnwrap(manager.workspaceId(for: "1", createIfMissing: true))
+        let token = manager.addWindow(
+            AXWindowRef(element: AXUIElementCreateApplication(844), windowId: 1),
+            pid: 844, windowId: 1, to: workspaceId, mode: .floating
+        )
+        let mouse = controller.mouseEventHandler
+        mouse.pressedMouseButtonsProvider = { 1 }
+        let underBar = CGRect(x: 100, y: monitor.visibleFrame.maxY - 400, width: 600, height: 400)
+        _ = mouse.receiveTapMouseDown(at: CGPoint(x: 400, y: 1000), modifiers: [])
+
+        controller.axEventHandler.updateFloatingWindowGeometryAndMonitorMembership(
+            entry: try XCTUnwrap(manager.entry(for: token)), frame: underBar
+        )
+        XCTAssertEqual(manager.floatingState(for: token)?.lastFrame, underBar)
+
+        mouse.dispatchMouseUp(at: CGPoint(x: 400, y: 1000))
+
+        let frame = try XCTUnwrap(manager.floatingState(for: token)?.lastFrame)
+        XCTAssertEqual(frame.maxY, monitor.visibleFrame.maxY - 28)
+        XCTAssertEqual(frame.minX, underBar.minX)
         XCTAssertEqual(frame.size, underBar.size)
     }
 

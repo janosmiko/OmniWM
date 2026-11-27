@@ -50,8 +50,9 @@ extension AXEventHandler {
             handleWindowOrderChanged(windowId: windowId)
 
         case let .visibilityChanged(windowId, orderedIn):
-            if orderedIn { noteHostedWindowRestack(windowId: windowId) }
             let entry = controller.workspaceManager.entry(forWindowId: Int(windowId))
+            // A click raises the window above its border and sends only this event, no order change.
+            if orderedIn, entry != nil { controller.surfaceReconciler.noteRestackOccurred() }
             guard !orderedIn || entry?.observedState.isNativeWithdrawn == true || hasVisibilityQuery(windowId: windowId)
             else { return }
             enqueueLifecycleQuery(windowId: windowId, kind: .visibilityChanged)

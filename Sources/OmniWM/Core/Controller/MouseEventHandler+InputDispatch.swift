@@ -79,6 +79,7 @@ extension MouseEventHandler {
         windowServerFramesAtMouseDown: [WindowToken: CGRect]? = nil,
         strip: PressedStrip? = nil
     ) -> Bool {
+        if button == .left { isLeftButtonDown = true }
         guard !isInputSuppressed else {
             handleInputSuppressionBegan()
             return false
@@ -140,6 +141,10 @@ extension MouseEventHandler {
         }
         if state.parkingEdgePressButton == button {
             state.parkingEdgePressButton = nil
+        }
+        if button == .left {
+            isLeftButtonDown = false
+            controller?.applyPendingFloatingBarCorrection()
         }
         guard !isInputSuppressed else {
             handleInputSuppressionBegan()
@@ -235,6 +240,7 @@ extension MouseEventHandler {
         queuedLeftPress: LeftMouseDownIntake? = nil,
         authoritative: Bool = false
     ) -> Bool {
+        if button == .left { isLeftButtonDown = true }
         if isCarryingWindowByGesture, !isInputSuppressed { return false }
         if let latched = state.parkingEdgePressButton,
            latched == button || pressedMouseButtonsProvider() & latched.pressedMask == 0
