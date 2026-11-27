@@ -38,7 +38,7 @@ final class WindowSwitcherControllerTests: XCTestCase {
 
                 let panel = try XCTUnwrap(fixture.registry.visibleWindows().first as? WindowSwitcherPanel)
                 let content = try XCTUnwrap(panel.contentView)
-                let other = scope == .activeWorkspace ? [] : [otherToken]
+                let other = [.allWorkspaces, .currentMonitor].contains(scope) ? [otherToken] : []
                 let expected: [WindowToken]
                 switch order {
                 case .omniLayout:
@@ -183,8 +183,8 @@ final class WindowSwitcherControllerTests: XCTestCase {
             XCTAssertEqual(
                 scopes,
                 monitorCount == 2
-                    ? [.visibleWorkspaces, .allWorkspaces, .activeWorkspace]
-                    : [.allWorkspaces, .activeWorkspace, .allWorkspaces],
+                    ? [.currentMonitor, .visibleWorkspaces, .allWorkspaces]
+                    : [.currentMonitor, .allWorkspaces, .activeWorkspace],
                 "monitors: \(monitorCount)"
             )
         }
@@ -223,6 +223,8 @@ final class WindowSwitcherControllerTests: XCTestCase {
 
             fixture.switcher.handle(.begin(reverse: false, scope: .activeWorkspace))
             XCTAssertEqual(try fixture.cardTokens(), opensOnUnassignedMonitor ? [] : fixture.tokens)
+            fixture.switcher.handle(.cycleScope)
+            XCTAssertEqual(controller.settings.windowSwitcher.scope, .currentMonitor)
             fixture.switcher.handle(.cycleScope)
             XCTAssertEqual(
                 controller.settings.windowSwitcher.scope,

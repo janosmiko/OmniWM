@@ -289,11 +289,26 @@ extension WMController {
         )
     }
 
+    // Floating windows clear the bar even when the bar does not reserve layout space,
+    // because tiled windows can clear it through the outer gaps but floating windows cannot.
+    // Below a top bar, floating windows also keep the gap that the outer top gap gives tiled windows.
     func floatingBounds(for monitor: Monitor) -> CGRect {
-        computeWorkingArea(
+        let covered = workspaceBarBaseReservedInsets(for: monitor, reservesLayoutSpace: true)
+        let reserved = workspaceBarReservedInsets(for: monitor)
+        let scale = backingScaleFactor(for: monitor)
+        var top = max(covered.top, reserved.top)
+        if top > 0 {
+            top = max(top, monitor.visibleFrame.maxY - layoutFrames(for: monitor, scale: scale).workingFrame.maxY)
+        }
+        return computeWorkingArea(
             parentArea: monitor.visibleFrame,
-            scale: backingScaleFactor(for: monitor),
-            struts: workspaceBarReservedInsets(for: monitor)
+            scale: scale,
+            struts: Struts(
+                left: max(covered.left, reserved.left),
+                right: max(covered.right, reserved.right),
+                top: top,
+                bottom: max(covered.bottom, reserved.bottom)
+            )
         )
     }
 
@@ -303,12 +318,16 @@ extension WMController {
         return roomReservedInsets(room, bar: bar, monitor: monitor)
     }
 
-    private func workspaceBarBaseReservedInsets(for monitor: Monitor) -> Struts {
+    private func workspaceBarBaseReservedInsets(
+        for monitor: Monitor,
+        reservesLayoutSpace: Bool? = nil
+    ) -> Struts {
         let resolved = settings.workspaceBar.resolved(for: monitor)
         return WorkspaceBarGeometry.resolve(
             monitor: monitor,
             resolved: resolved,
-            isVisible: isWorkspaceBarConfiguredVisible(on: monitor, resolved: resolved)
+            isVisible: isWorkspaceBarConfiguredVisible(on: monitor, resolved: resolved),
+            reservesLayoutSpace: reservesLayoutSpace
         ).reservedInsets
     }
 

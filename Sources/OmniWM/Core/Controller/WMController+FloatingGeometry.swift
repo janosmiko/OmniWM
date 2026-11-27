@@ -24,6 +24,34 @@ extension WMController {
         return true
     }
 
+    // Wait for the mouse button to go up, so the correction does not fight the user's drag.
+    // The tapped button events decide this, because NSEvent.pressedMouseButtons can still
+    // report the button as down while OmniWM handles the release.
+    func keepFloatingWindowBelowBar(_ token: WindowToken, frame: CGRect? = nil) {
+        guard !mouseEventHandler.isLeftButtonDown else {
+            mouseEventHandler.pendingFloatingBarCorrection = token
+            return
+        }
+        if mouseEventHandler
+            .pendingFloatingBarCorrection == token { mouseEventHandler.pendingFloatingBarCorrection = nil }
+        guard let entry = workspaceManager.entry(for: token), entry.mode == .floating,
+              entry.layoutReason == .standard, workspaceManager.hiddenState(for: token) == nil,
+              let frame = frame ?? liveFrame(for: entry) ?? workspaceManager.floatingState(for: token)?.lastFrame,
+              let monitor = frame.center.monitorApproximation(in: workspaceManager.monitors)
+        else { return }
+        let top = floatingBounds(for: monitor).maxY
+        guard frame.maxY > top + 0.5 else { return }
+        let corrected = frame.offsetBy(dx: 0, dy: top - frame.maxY)
+        workspaceManager.updateFloatingGeometry(frame: corrected, for: token, referenceMonitor: monitor)
+        applyFloatingWindowFrame(corrected, to: entry)
+    }
+
+    func applyPendingFloatingBarCorrection() {
+        guard let token = mouseEventHandler.pendingFloatingBarCorrection else { return }
+        mouseEventHandler.pendingFloatingBarCorrection = nil
+        keepFloatingWindowBelowBar(token)
+    }
+
     private func applyFloatingWindowFrame(_ frame: CGRect, to entry: WindowState) {
         guard let axRef = entry.axRef else {
             _ = shellAppWindowManager.setFloatingFrame(frame, for: entry.token)

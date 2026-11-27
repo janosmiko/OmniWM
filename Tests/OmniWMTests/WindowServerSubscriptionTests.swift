@@ -354,3 +354,23 @@ final class WindowServerSubscriptionTests: XCTestCase {
         XCTAssertTrue(controller.surfaceReconciler.forceOrderingOnNextReconcile)
     }
 }
+
+extension WindowServerSubscriptionTests {
+    func testManagedWindowOrderedInOrdersTheBorderAgain() throws {
+        let controller = WindowAdmissionTestSupport.controller(prefix: "WindowServerSubscriptionTests")
+        let workspaceId = try XCTUnwrap(
+            controller.workspaceManager.workspaceId(for: "1", createIfMissing: true)
+        )
+        let tracked = WindowToken(pid: 810_511, windowId: 810_512)
+        _ = WindowAdmissionTestSupport.track(tracked, in: workspaceId, controller: controller)
+        controller.surfaceReconciler.reconcileNow()
+
+        controller.axEventHandler.handleCGSEvent(.visibilityChanged(windowId: 810_599, orderedIn: true))
+        controller.axEventHandler.handleCGSEvent(.visibilityChanged(windowId: 810_512, orderedIn: false))
+        XCTAssertFalse(controller.surfaceReconciler.forceOrderingOnNextReconcile)
+
+        controller.axEventHandler.handleCGSEvent(.visibilityChanged(windowId: 810_512, orderedIn: true))
+
+        XCTAssertTrue(controller.surfaceReconciler.forceOrderingOnNextReconcile)
+    }
+}

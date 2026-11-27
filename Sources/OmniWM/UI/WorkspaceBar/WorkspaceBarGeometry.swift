@@ -41,7 +41,8 @@ struct WorkspaceBarGeometry: Equatable {
         monitor: Monitor,
         resolved: ResolvedBarSettings,
         isVisible: Bool,
-        menuBarHeight: CGFloat? = nil
+        menuBarHeight: CGFloat? = nil,
+        reservesLayoutSpace: Bool? = nil
     ) -> WorkspaceBarGeometry {
         let resolvedMenuBarHeight = menuBarHeight ?? self.menuBarHeight(for: monitor)
         let isFill = resolved.notchMode == .fillLeftOfNotch
@@ -50,7 +51,8 @@ struct WorkspaceBarGeometry: Equatable {
             resolved: resolved
         )
         let barHeight = isFill ? resolvedMenuBarHeight : max(0, CGFloat(resolved.height))
-        let reservedInset = resolved.autoHide ? 0 : (isVisible && resolved.reserveLayoutSpace ? barHeight : 0)
+        let reserves = reservesLayoutSpace ?? resolved.reserveLayoutSpace
+        let reservedInset = resolved.autoHide ? 0 : (isVisible && reserves ? barHeight : 0)
 
         var insets = Struts.zero
         switch effectivePosition {

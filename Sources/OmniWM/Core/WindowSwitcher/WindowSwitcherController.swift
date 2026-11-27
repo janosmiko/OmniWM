@@ -241,23 +241,6 @@ extension WindowSwitcherController {
             .filter { seen.insert($0).inserted }
     }
 
-    static func workspaces(
-        in scope: WindowSwitcherScope,
-        manager: WorkspaceManager,
-        activeWorkspaceId: WorkspaceDescriptor.ID?,
-        monitorId: Monitor.ID?,
-        visibleWorkspaceIds: Set<WorkspaceDescriptor.ID> = []
-    ) -> [WorkspaceDescriptor] {
-        manager.workspaces.filter { workspace in
-            switch scope {
-            case .allWorkspaces: true
-            case .visibleWorkspaces: visibleWorkspaceIds.contains(workspace.id)
-            case .activeWorkspace: workspace.id == activeWorkspaceId
-            case .currentMonitor: monitorId != nil && manager.monitorId(for: workspace.id) == monitorId
-            }
-        }
-    }
-
     private func orderedEntries(in workspaceId: WorkspaceDescriptor.ID, manager: WorkspaceManager) -> [WindowState] {
         let entries = manager.entries(in: workspaceId)
         if manager.activeLayoutKind(for: workspaceId) == .dwindle,
@@ -432,6 +415,23 @@ extension WindowSwitcherController {
         return activate(target, focusOrigin: .keyboardOrProgrammatic)
     }
 
+    static func workspaces(
+        in scope: WindowSwitcherScope,
+        manager: WorkspaceManager,
+        activeWorkspaceId: WorkspaceDescriptor.ID?,
+        monitorId: Monitor.ID?,
+        visibleWorkspaceIds: Set<WorkspaceDescriptor.ID> = []
+    ) -> [WorkspaceDescriptor] {
+        manager.workspaces.filter { workspace in
+            switch scope {
+            case .allWorkspaces: true
+            case .visibleWorkspaces: visibleWorkspaceIds.contains(workspace.id)
+            case .activeWorkspace: workspace.id == activeWorkspaceId
+            case .currentMonitor: monitorId != nil && manager.monitorId(for: workspace.id) == monitorId
+            }
+        }
+    }
+
     fileprivate static func token(for window: NSWindow) -> WindowToken {
         WindowToken(pid: getpid(), windowId: window.windowNumber)
     }
@@ -442,7 +442,8 @@ extension WindowSwitcherController {
         monitors: [Monitor],
         monitorId: Monitor.ID?
     ) -> Bool {
-        scope == .allWorkspaces || scope == .visibleWorkspaces || frame.center.monitorApproximation(in: monitors)?.id == monitorId
+        scope == .allWorkspaces || scope == .visibleWorkspaces
+            || frame.center.monitorApproximation(in: monitors)?.id == monitorId
     }
 
     fileprivate func makeOwnItem(_ window: NSWindow, controller: WMController) -> WindowSwitcherItem {

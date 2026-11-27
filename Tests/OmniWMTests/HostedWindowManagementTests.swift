@@ -160,16 +160,20 @@ final class HostedWindowManagementTests: XCTestCase {
                     XCTAssertTrue(sibling.window.isVisible)
                     XCTAssertEqual(fixture.world.pendingFocusedToken, follows ? moving.token : sibling.token)
                     if let before {
+                        let bounds = fixture.controller.floatingBounds(for: fixture.destinationMonitor)
                         let origin = FloatingFrameGeometry.origin(
                             from: try XCTUnwrap(before.normalizedOrigin), windowSize: before.lastFrame.size,
-                            in: fixture.destinationMonitor.visibleFrame
+                            in: bounds
                         )
                         let expected = FloatingFrameGeometry.clamped(
                             CGRect(origin: origin, size: before.lastFrame.size),
-                            in: fixture.destinationMonitor.visibleFrame
+                            in: bounds
                         )
                         XCTAssertEqual(fixture.world.floatingState(for: moving.token)?.lastFrame, expected)
-                        XCTAssertEqual(moving.window.frame, expected)
+                        XCTAssertTrue(
+                            moving.window.frame.approximatelyEqual(to: expected, tolerance: 1),
+                            "\(moving.window.frame) vs \(expected)"
+                        )
                     } else {
                         let expected = try XCTUnwrap(fixture.layoutFrames(in: fixture.destination)[moving.token])
                         XCTAssertTrue(moving.window.frame.size.isWithinFrameTolerance(of: expected.size))

@@ -84,8 +84,9 @@ extension AXEventHandler {
     private func handleWindowVisibilityChanged(windowId: UInt32, orderedIn: Bool) {
         borderBoundsObservation.windowChanged(Int(windowId))
         guard let controller else { return }
-        if orderedIn { noteHostedWindowRestack(windowId: windowId) }
         let entry = controller.workspaceManager.entry(forWindowId: Int(windowId))
+        // A click raises the window above its border and sends only this event, no order change.
+        if orderedIn, entry != nil { controller.surfaceReconciler.noteRestackOccurred() }
         if entry?.hiddenState?.workspaceInactive == true {
             frameObservations.parkedWindowGeometryRevision &+= 1
         }
