@@ -255,7 +255,7 @@ final class OverviewThumbnailCapture {
     private func finishStarting(_ source: Source, failed: Bool) {
         starts.removeValue(forKey: source.id)
         if isCurrent(source), !failed, source.status != .failed, source.status != .completed {
-            source.status = .running
+            source.status = source.control?.isWindowOnScreen == false ? .overdue : .running
             trace(.previewStarted, source: source)
         } else {
             source.output?.invalidate()
