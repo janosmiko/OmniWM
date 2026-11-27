@@ -201,4 +201,35 @@ final class OverviewPreviewStartRecoveryTests: XCTestCase {
         driver.streams[0].output.offer(frame)
         await fulfillment(of: [published], timeout: failureBound)
     }
+
+    func testOffScreenWindowDoesNotBlockReadinessUntilItsDeadline() async throws {
+        let sleeper = OverviewPreviewManualSleeper()
+        let driver = OverviewPreviewTestDriver()
+        defer {
+            driver.finish()
+            sleeper.resumeAll()
+        }
+        let capture = driver.makeCapture(sleep: { try await sleeper.sleep(for: $0) })
+        let target = handle(1)
+        capture.reconcile(
+            represented: [target],
+            visible: [OverviewPreviewRequest(handle: target, pixelWidth: 80, pixelHeight: 60)],
+            firstFrameOnly: true
+        )
+        try await driver.waitForStarts(1)
+        let ready = expectation(description: "off-screen stream stops blocking readiness")
+        ready.assertForOverFulfill = false
+        capture.onReadinessChange = { [unowned capture] in
+            if !capture.hasPendingFirstFrames { ready.fulfill() }
+        }
+        driver.streams[0].isWindowOnScreen = false
+        driver.streams[0].completeStart()
+        await fulfillment(of: [ready], timeout: failureBound)
+
+        let frame = try makeOverviewPreviewFrame()
+        let published = expectation(description: "late preview published")
+        capture.onPreview = { if $0 === target, $1 === frame { published.fulfill() } }
+        driver.streams[0].output.offer(frame)
+        await fulfillment(of: [published], timeout: failureBound)
+    }
 }

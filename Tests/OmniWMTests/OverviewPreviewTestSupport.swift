@@ -21,6 +21,7 @@ final class OverviewPreviewTestStream: OverviewPreviewStreamControl {
     private var continuation: CheckedContinuation<Void, any Error>?
     private(set) var stopCount = 0
     private var isFinished = false
+    var isWindowOnScreen = true
 
     init(
         request: OverviewPreviewRequest,

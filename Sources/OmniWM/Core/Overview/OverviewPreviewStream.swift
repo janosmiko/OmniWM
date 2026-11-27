@@ -81,6 +81,7 @@ final class OverviewPreviewStream: NSObject, SCStreamOutput, SCStreamDelegate, S
 
 @MainActor
 protocol OverviewPreviewStreamControl: AnyObject {
+    var isWindowOnScreen: Bool { get }
     func start() async throws
     func stop()
 }
@@ -88,12 +89,14 @@ protocol OverviewPreviewStreamControl: AnyObject {
 @MainActor
 final class OverviewNativePreviewStream: OverviewPreviewStreamControl {
     private let stream: SCStream
+    let isWindowOnScreen: Bool
 
     convenience init(window: SCWindow, request: OverviewPreviewRequest, output: OverviewPreviewStream) throws {
         try self.init(window: window, pixelWidth: request.pixelWidth, pixelHeight: request.pixelHeight, output: output)
     }
 
     init(window: SCWindow, pixelWidth: Int, pixelHeight: Int, output: OverviewPreviewStream) throws {
+        isWindowOnScreen = window.isOnScreen
         let config = SCStreamConfiguration()
         config.width = pixelWidth
         config.height = pixelHeight

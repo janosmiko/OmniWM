@@ -58,6 +58,7 @@ final class NiriPictureStreamTestDriver {
         let started = XCTestExpectation(description: "Stream start invoked")
         var continuation: CheckedContinuation<Void, any Error>?
         var stops = 0
+        let isWindowOnScreen = true
 
         func start() async throws {
             try await withCheckedThrowingContinuation { continuation in
