@@ -17,6 +17,11 @@ extension NiriLayoutHandler {
     }
 
     func cycleSize(forward: Bool) {
+        // A filled screen gives the width change to the neighbors, so the column cannot stay centred.
+        if controller?.settings.niri.fillScreenOnResize == true {
+            cycleContainerPrimarySpan(forward: forward)
+            return
+        }
         performWindowSizing(on: .focused) { engine, windowNode, context, state in
             guard let column = engine.findColumn(containing: windowNode, in: context.workspaceId) else { return nil }
             fittingVisibleColumns(around: column, engine: engine, context: context, state: &state) { state in
