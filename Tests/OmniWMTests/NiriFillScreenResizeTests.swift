@@ -148,4 +148,21 @@ final class NiriFillScreenResizeTests: XCTestCase {
         XCTAssertEqual(columns[2].settledWidth, filledSpan - 1_100, accuracy: 0.001)
         XCTAssertEqual(fixture.state.viewOffset, -(1_100 + gap * 2), accuracy: 0.001)
     }
+
+    func testGrowStillWidensColumnWhenNeighborIsAtMinimumWidth() {
+        var fixture = makeFixture()
+        let columns = fixture.columns
+        let startSpan = columns[2].settledWidth
+        fixture.engine.updateWindowConstraints(
+            for: WindowToken(pid: 1, windowId: 2),
+            constraints: WindowSizeConstraints(
+                minSize: CGSize(width: columns[1].settledWidth, height: 1), maxSize: .zero, isFixed: false
+            ),
+            in: fixture.workspaceId,
+            motion: .disabled
+        )
+        growTrailing(&fixture)
+
+        XCTAssertGreaterThan(columns[2].settledWidth, startSpan + 1)
+    }
 }

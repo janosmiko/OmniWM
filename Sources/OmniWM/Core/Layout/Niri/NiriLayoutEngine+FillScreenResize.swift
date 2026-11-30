@@ -20,6 +20,14 @@ extension NiriLayoutEngine {
         let visible = fullyVisibleColumnIndices(columns: columns, state: state, context: context)
         let neighbors = visible.filter { $0 != activeIndex }.map { columns[$0] }
         guard visible.contains(activeIndex), !neighbors.isEmpty else { return false }
+        // Neighbors at their minimum width cannot give up width, so a grow would change nothing.
+        let growing = widthProportion(newWidth, context: context)
+            > widthProportion(column.isFullWidth ? .proportion(1) : column.width, context: context)
+        if growing, neighbors.allSatisfy({ neighbor in
+            projectedWidthBounds(for: neighbor, workspaceId: context.workspaceId).min >= neighbor.settledWidth - 1
+        }) {
+            return false
+        }
 
         for neighbor in neighbors {
             beginManualPrimarySpanResize(neighbor, in: context.workspaceId, orientation: .horizontal)
