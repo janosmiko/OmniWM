@@ -238,6 +238,9 @@ private struct GlobalNiriSettingsSection: View {
             )
             .id("Stack Moved Window Into Adjacent Column")
             .settingsField(.niriMoveWindowStacksIntoColumn)
+            Toggle("Resize Keeps Screen Filled", isOn: Bindable(settings.niri).fillScreenOnResize)
+                .id("Resize Keeps Screen Filled")
+                .settingsField(.niriFillScreenOnResize)
 
             Toggle("Shrink Columns to Fit", isOn: Bindable(settings.niri).shrinkToFit)
                 .id("Shrink Columns to Fit")

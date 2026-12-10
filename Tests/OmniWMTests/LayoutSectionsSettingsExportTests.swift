@@ -38,7 +38,8 @@ final class LayoutSectionsSettingsExportTests: XCTestCase {
             "keepSizesOnSettingsChange": .boolean(false),
             "keepStripEndsOnScreen": .boolean(false),
             "accordionPadding": SettingsLuauFixture.number(30),
-            "accordionAxis": .string("horizontal")
+            "accordionAxis": .string("horizontal"),
+            "fillScreenOnResize": .boolean(false)
         ]))
         XCTAssertEqual(tree["dwindle"], .record([
             "smartSplit": .boolean(false),

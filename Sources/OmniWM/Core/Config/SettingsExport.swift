@@ -137,6 +137,7 @@ struct SettingsExport: Equatable {
         var keepStripEndsOnScreen: Bool?
         var accordionPadding: Double?
         var accordionAxis: AccordionAxis?
+        var fillScreenOnResize: Bool?
     }
 
     struct Dwindle: Codable, Equatable {

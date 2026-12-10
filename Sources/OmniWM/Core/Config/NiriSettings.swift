@@ -158,6 +158,10 @@ final class NiriSettings {
         didSet { onChange?() }
     }
 
+    var fillScreenOnResize = NiriSettings.defaults.fillScreenOnResize ?? false {
+        didSet { onChange?() }
+    }
+
     var monitorOverrides: [MonitorNiriSettings] = [] {
         didSet { onChange?() }
     }
@@ -186,7 +190,8 @@ final class NiriSettings {
             keepSizesOnSettingsChange: keepSizesOnSettingsChange,
             keepStripEndsOnScreen: keepStripEndsOnScreen,
             accordionPadding: accordionPadding,
-            accordionAxis: accordionAxis
+            accordionAxis: accordionAxis,
+            fillScreenOnResize: fillScreenOnResize
         )
     }
 
@@ -205,6 +210,7 @@ final class NiriSettings {
         edgePeekPercent = NiriSettings.validatedEdgePeekPercent(
             niri.edgePeekPercent ?? baseline.edgePeekPercent ?? BuiltInSettingsDefaults.niriEdgePeekPercent
         )
+        fillScreenOnResize = niri.fillScreenOnResize ?? baseline.fillScreenOnResize ?? false
         resizeStepPercent = niri.resizeStepPercent ?? baseline.resizeStepPercent ?? BuiltInSettingsDefaults
             .niriResizeStepPercent
         containerPrimarySpanPresets = NiriSettings.validatedContainerPrimarySpanPresets(

@@ -134,6 +134,7 @@ enum SettingsFieldID: String, CaseIterable {
     case niriDefaultContainerPrimarySpan = "niri.defaultContainerPrimarySpan"
     case niriEdgeGaps = "niri.edgeGaps"
     case niriEdgePeekPercent = "niri.edgePeekPercent"
+    case niriFillScreenOnResize = "niri.fillScreenOnResize"
     case niriFitToVisibleContainerCount = "niri.fitToVisibleContainerCount"
     case niriInfiniteLoop = "niri.infiniteLoop"
     case niriKeepExistingWindowWidth = "niri.keepExistingWindowWidth"

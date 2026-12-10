@@ -352,6 +352,7 @@ export type OmniWMSettings = {
         defaultContainerPrimarySpan: ("auto" | "app" | number)?,
         edgeGaps: boolean?,
         edgePeekPercent: number?,
+        fillScreenOnResize: boolean?,
         fitToVisibleContainerCount: boolean?,
         infiniteLoop: boolean?,
         keepExistingWindowWidth: boolean?,
