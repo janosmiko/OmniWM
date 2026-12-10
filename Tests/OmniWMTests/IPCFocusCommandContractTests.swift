@@ -207,6 +207,8 @@ final class IPCFocusCommandContractTests: XCTestCase {
         Fixture(command: .windowUpOrBottom, request: .init(.focus(.windowUpOrBottom))),
         Fixture(command: .windowOrWorkspaceDown, request: .init(.focus(.windowOrWorkspaceDown))),
         Fixture(command: .windowOrWorkspaceUp, request: .init(.focus(.windowOrWorkspaceUp))),
+        Fixture(command: .windowOrWorkspaceLeft, request: .init(.focus(.windowOrWorkspaceLeft))),
+        Fixture(command: .windowOrWorkspaceRight, request: .init(.focus(.windowOrWorkspaceRight))),
         Fixture(
             command: .column(columnIndex: 2),
             request: .init(.focus(.column(columnIndex: 2))),

@@ -13,6 +13,8 @@ public enum IPCFocusCommandName: String, CaseIterable, Hashable, Sendable {
     case windowUpOrBottom = "focus-window-up-or-bottom"
     case windowOrWorkspaceDown = "focus-window-or-workspace-down"
     case windowOrWorkspaceUp = "focus-window-or-workspace-up"
+    case windowOrWorkspaceLeft = "focus-window-or-workspace-left"
+    case windowOrWorkspaceRight = "focus-window-or-workspace-right"
     case column = "focus-column"
     case columnFirst = "focus-column-first"
     case columnLast = "focus-column-last"
@@ -32,6 +34,8 @@ public enum IPCFocusCommand: Equatable, Sendable {
     case windowUpOrBottom
     case windowOrWorkspaceDown
     case windowOrWorkspaceUp
+    case windowOrWorkspaceLeft
+    case windowOrWorkspaceRight
     case column(columnIndex: Int)
     case columnFirst
     case columnLast
@@ -62,6 +66,10 @@ public enum IPCFocusCommand: Equatable, Sendable {
             .windowOrWorkspaceDown
         case .windowOrWorkspaceUp:
             .windowOrWorkspaceUp
+        case .windowOrWorkspaceLeft:
+            .windowOrWorkspaceLeft
+        case .windowOrWorkspaceRight:
+            .windowOrWorkspaceRight
         case .column:
             .column
         case .columnFirst:
@@ -101,6 +109,10 @@ public enum IPCFocusCommand: Equatable, Sendable {
             self = try arguments.requireNoArguments(.windowOrWorkspaceDown)
         case .windowOrWorkspaceUp:
             self = try arguments.requireNoArguments(.windowOrWorkspaceUp)
+        case .windowOrWorkspaceLeft:
+            self = try arguments.requireNoArguments(.windowOrWorkspaceLeft)
+        case .windowOrWorkspaceRight:
+            self = try arguments.requireNoArguments(.windowOrWorkspaceRight)
         case .column:
             self = try .column(columnIndex: arguments.integer())
         case .columnFirst:

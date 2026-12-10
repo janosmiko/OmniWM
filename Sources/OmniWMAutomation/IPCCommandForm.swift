@@ -37,6 +37,8 @@ package struct IPCCommandForm: Sendable {
         .init(.focus(.windowUpOrBottom), words: ["focus-window", "up-or-bottom"]),
         .init(.focus(.windowOrWorkspaceDown), layoutCompatibility: .niri),
         .init(.focus(.windowOrWorkspaceUp), layoutCompatibility: .niri),
+        .init(.focus(.windowOrWorkspaceLeft)),
+        .init(.focus(.windowOrWorkspaceRight)),
         .init(.focus(.column), arguments: [.columnIndex], layoutCompatibility: .niri),
         .init(.focus(.columnFirst), words: ["focus-column", "first"], layoutCompatibility: .niri),
         .init(.focus(.columnLast), words: ["focus-column", "last"], layoutCompatibility: .niri),

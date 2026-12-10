@@ -73,6 +73,8 @@ final class IPCCommandWireShapeTests: XCTestCase {
         #"{"name":"focus-window-up-or-bottom"}"#,
         #"{"name":"focus-window-or-workspace-down"}"#,
         #"{"name":"focus-window-or-workspace-up"}"#,
+        #"{"name":"focus-window-or-workspace-left"}"#,
+        #"{"name":"focus-window-or-workspace-right"}"#,
         #"{"arguments":{"columnIndex":2},"name":"focus-column"}"#,
         #"{"name":"focus-column-first"}"#,
         #"{"name":"focus-column-last"}"#,

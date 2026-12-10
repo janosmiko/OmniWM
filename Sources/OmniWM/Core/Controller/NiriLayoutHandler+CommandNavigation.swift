@@ -77,12 +77,16 @@ extension NiriLayoutHandler {
     }
 
     func focusWindowOrWorkspaceInNiri(direction: Direction) {
-        guard direction == .down || direction == .up else { return }
         executeCombinedNavigation(onNoTarget: { [weak self] in
-            self?.controller?.workspaceNavigationHandler.switchWorkspaceRelative(
-                isNext: direction == .down,
-                wrapAround: false
-            )
+            guard let navigation = self?.controller?.workspaceNavigationHandler else { return }
+            switch direction {
+            case .left,
+                 .right:
+                navigation.switchToAdjacentOccupiedWorkspace(isNext: direction == .right)
+            case .up,
+                 .down:
+                navigation.switchWorkspaceRelative(isNext: direction == .down, wrapAround: false)
+            }
         }, { engine, currentNode, context, state in
             engine.focusTarget(
                 direction: direction,

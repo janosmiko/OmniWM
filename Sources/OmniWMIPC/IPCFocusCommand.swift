@@ -21,6 +21,8 @@ extension IPCFocusCommand {
              .windowUpOrBottom,
              .windowOrWorkspaceDown,
              .windowOrWorkspaceUp,
+             .windowOrWorkspaceLeft,
+             .windowOrWorkspaceRight,
              .columnFirst,
              .columnLast,
              .centerColumn,

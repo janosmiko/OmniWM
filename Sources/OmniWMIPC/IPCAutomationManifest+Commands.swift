@@ -63,6 +63,8 @@ extension IPCAutomationManifest {
         .focus(.windowUpOrBottom): "Focus the previous window in the active Niri column or Dwindle group, wrapping to the bottom.",
         .focus(.windowOrWorkspaceDown): "Focus down using the active Niri orientation; if no target exists, switch without wrapping to the workspace below.",
         .focus(.windowOrWorkspaceUp): "Focus up using the active Niri orientation; if no target exists, switch without wrapping to the workspace above.",
+        .focus(.windowOrWorkspaceLeft): "Focus the window to the left; at the left edge, switch without wrapping to the previous non-empty workspace and focus its rightmost window.",
+        .focus(.windowOrWorkspaceRight): "Focus the window to the right; at the right edge, switch without wrapping to the next non-empty workspace and focus its leftmost window.",
         .focus(.column): "Focus a Niri column by one-based index.",
         .focus(.columnFirst): "Focus the first Niri column.",
         .focus(.columnLast): "Focus the last Niri column.",

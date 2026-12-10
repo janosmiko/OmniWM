@@ -16,6 +16,8 @@ enum FocusNavigationAction: Equatable, Hashable {
     case windowUpOrBottom
     case windowOrWorkspaceDown
     case windowOrWorkspaceUp
+    case windowOrWorkspaceLeft
+    case windowOrWorkspaceRight
     case columnFirst
     case columnLast
     case column(Int)
@@ -40,7 +42,9 @@ extension FocusNavigationAction {
              .windowDownOrTop,
              .windowUpOrBottom,
              .windowOrWorkspaceDown,
-             .windowOrWorkspaceUp:
+             .windowOrWorkspaceUp,
+             .windowOrWorkspaceLeft,
+             .windowOrWorkspaceRight:
             windowTitle()
         }
     }
@@ -54,6 +58,8 @@ extension FocusNavigationAction {
         case .windowUpOrBottom: "Focus Previous Window (Wrap)"
         case .windowOrWorkspaceDown: "Focus Window or Workspace Down"
         case .windowOrWorkspaceUp: "Focus Window or Workspace Up"
+        case .windowOrWorkspaceLeft: "Focus Window or Workspace Left"
+        case .windowOrWorkspaceRight: "Focus Window or Workspace Right"
         case .previous,
              .downOrLeft,
              .upOrRight,
@@ -88,6 +94,10 @@ extension FocusNavigationAction {
             .focus(.windowOrWorkspaceDown)
         case .windowOrWorkspaceUp:
             .focus(.windowOrWorkspaceUp)
+        case .windowOrWorkspaceLeft:
+            .focus(.windowOrWorkspaceLeft)
+        case .windowOrWorkspaceRight:
+            .focus(.windowOrWorkspaceRight)
         case .column:
             .focus(.column)
         case .columnFirst:
@@ -105,7 +115,9 @@ extension FocusNavigationAction {
         switch self {
         case .previous,
              .windowDownOrTop,
-             .windowUpOrBottom:
+             .windowUpOrBottom,
+             .windowOrWorkspaceLeft,
+             .windowOrWorkspaceRight:
             .shared
         case .downOrLeft,
              .upOrRight,

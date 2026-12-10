@@ -9,6 +9,8 @@ focus-window-down-or-top
 focus-window-up-or-bottom
 focus-window-or-workspace-down
 focus-window-or-workspace-up
+focus-window-or-workspace-left
+focus-window-or-workspace-right
 focus-column
 focus-column-first
 focus-column-last

@@ -73,6 +73,8 @@ extension IPCJSONWriter {
              .windowUpOrBottom,
              .windowOrWorkspaceDown,
              .windowOrWorkspaceUp,
+             .windowOrWorkspaceLeft,
+             .windowOrWorkspaceRight,
              .columnFirst,
              .columnLast,
              .centerColumn,

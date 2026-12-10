@@ -72,7 +72,9 @@ extension WorkspaceNavigationHandler {
     func switchWorkspaceRelative(
         isNext: Bool,
         wrapAround: Bool = true,
+        skipEmpty forcedSkipEmpty: Bool? = nil,
         monitorId explicitMonitorId: Monitor.ID? = nil,
+        beforeActivation: ((WorkspaceDescriptor.ID) -> Void)? = nil,
         interactionOrigin: @autoclosure () -> SwitchOrigin? = nil
     ) -> SwitchOrigin? {
         guard let controller else { return nil }
@@ -87,7 +89,7 @@ extension WorkspaceNavigationHandler {
             ? controller.activeWorkspace()
             : controller.workspaceManager.activeWorkspaceOrFirst(on: currentMonitorId))
         guard let currentWorkspace = resolvedWorkspace else { return nil }
-        let skipEmpty = skipsEmptyWorkspaces(on: currentMonitorId)
+        let skipEmpty = forcedSkipEmpty ?? skipsEmptyWorkspaces(on: currentMonitorId)
 
         let targetWorkspace: WorkspaceDescriptor? = if isNext {
             controller.workspaceManager.nextWorkspaceInOrder(
@@ -109,10 +111,47 @@ extension WorkspaceNavigationHandler {
         let origin = pendingWorkspace == nil && explicitMonitorId == nil
             ? SwitchOrigin(id: currentWorkspace.id)
             : interactionOrigin()
+        beforeActivation?(targetWorkspace.id)
         activateWorkspaceInOrder(
             targetWorkspace, from: currentWorkspace.id, on: currentMonitorId, isNext: isNext, animated: slides
         )
         return origin
+    }
+
+    @discardableResult
+    func switchToAdjacentOccupiedWorkspace(isNext: Bool) -> SwitchOrigin? {
+        switchWorkspaceRelative(
+            isNext: isNext,
+            wrapAround: false,
+            skipEmpty: true,
+            beforeActivation: { [weak self] in self?.selectEdgeWindow(in: $0, first: isNext) }
+        )
+    }
+
+    // The workspace switch focuses the remembered window, so re-point it at the
+    // window next to the edge that the user crossed.
+    private func selectEdgeWindow(in workspaceId: WorkspaceDescriptor.ID, first: Bool) {
+        guard let controller else { return }
+        let manager = controller.workspaceManager
+        switch manager.activeLayoutKind(for: workspaceId) {
+        case .niri:
+            guard let columns = controller.niriEngine?.columns(in: workspaceId),
+                  let window = (first ? columns.first : columns.last)?.activeWindow
+            else { return }
+            commitWorkspaceSelection(nodeId: window.id, focusedToken: window.token, in: workspaceId)
+        case .dwindle:
+            guard let engine = controller.dwindleEngine,
+                  let leaves = engine.root(for: workspaceId)?.collectAllLeaves().filter({ $0.tile != nil })
+            else { return }
+            let leaf = first
+                ? leaves.min { ($0.cachedFrame?.minX ?? 0) < ($1.cachedFrame?.minX ?? 0) }
+                : leaves.max { ($0.cachedFrame?.maxX ?? 0) < ($1.cachedFrame?.maxX ?? 0) }
+            guard let leaf, let token = leaf.tile?.activeToken else { return }
+            manager.withEngineMutationScope(in: workspaceId) {
+                engine.setSelectedNode(leaf, in: workspaceId)
+            }
+            commitWorkspaceSelection(nodeId: nil, focusedToken: token, in: workspaceId)
+        }
     }
 
     func switchWorkspaceBySwipe(isNext: Bool, monitorId: Monitor.ID) {

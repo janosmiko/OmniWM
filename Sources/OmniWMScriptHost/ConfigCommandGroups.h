@@ -26,6 +26,8 @@ constexpr std::array commandGroups{
     CommandGroup{"focusWindow", 12},
     CommandGroup{"focusWindowInColumn", 22},
     CommandGroup{"focusWindowOrWorkspaceDown", 30},
+    CommandGroup{"focusWindowOrWorkspaceLeft", 30},
+    CommandGroup{"focusWindowOrWorkspaceRight", 31},
     CommandGroup{"focusWindowOrWorkspaceUp", 28},
     CommandGroup{"hiddenBar", 10},
     CommandGroup{"mediaNext", 10},

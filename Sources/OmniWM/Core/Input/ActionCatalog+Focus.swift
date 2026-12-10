@@ -117,6 +117,22 @@ extension ActionCatalog {
                 category: .focus,
                 binding: .unassigned,
                 visibility: .advanced
+            ),
+            action(
+                id: "focusWindowOrWorkspaceLeft",
+                command: .focusNavigation(.windowOrWorkspaceLeft),
+                category: .focus,
+                binding: .unassigned,
+                visibility: .advanced,
+                keywords: ["cycle", "across workspaces"]
+            ),
+            action(
+                id: "focusWindowOrWorkspaceRight",
+                command: .focusNavigation(.windowOrWorkspaceRight),
+                category: .focus,
+                binding: .unassigned,
+                visibility: .advanced,
+                keywords: ["cycle", "across workspaces"]
             )
         ])
     }

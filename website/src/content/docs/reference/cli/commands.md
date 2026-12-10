@@ -76,6 +76,8 @@ omniwmctl command <command-path> [arguments...]
 | `command focus-window up-or-bottom` | — | shared | Focus the previous window in the active Niri column or Dwindle group, wrapping locally |
 | `command focus-window-or-workspace-down` | — | niri | Focus down using the active Niri orientation; if no target exists, switch without wrapping to the workspace below |
 | `command focus-window-or-workspace-up` | — | niri | Focus up using the active Niri orientation; if no target exists, switch without wrapping to the workspace above |
+| `command focus-window-or-workspace-left` | — | shared | Focus the window to the left; at the left edge, switch without wrapping to the previous non-empty workspace and focus its rightmost window |
+| `command focus-window-or-workspace-right` | — | shared | Focus the window to the right; at the right edge, switch without wrapping to the next non-empty workspace and focus its leftmost window |
 | `command focus previous` | — | shared | Focus the previously focused window |
 | `command focus down-or-left` | — | niri | Traverse backward through the active Niri workspace |
 | `command focus up-or-right` | — | niri | Traverse forward through the active Niri workspace |

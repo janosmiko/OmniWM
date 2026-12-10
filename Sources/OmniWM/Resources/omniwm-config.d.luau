@@ -822,6 +822,8 @@ export type ConfigCommands = {
         & ((word2: "up-or-bottom") -> ConfigAction),
     read focusWindowInColumn: (window_index: string | number) -> ConfigAction,
     read focusWindowOrWorkspaceDown: () -> ConfigAction,
+    read focusWindowOrWorkspaceLeft: () -> ConfigAction,
+    read focusWindowOrWorkspaceRight: () -> ConfigAction,
     read focusWindowOrWorkspaceUp: () -> ConfigAction,
     read hiddenBar: (word2: "panel") -> ConfigAction,
     read mediaNext: () -> ConfigAction,

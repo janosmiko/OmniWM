@@ -93,6 +93,10 @@ extension HotkeyCommand {
             self = .focusNavigation(.windowOrWorkspaceDown)
         case .windowOrWorkspaceUp:
             self = .focusNavigation(.windowOrWorkspaceUp)
+        case .windowOrWorkspaceLeft:
+            self = .focusNavigation(.windowOrWorkspaceLeft)
+        case .windowOrWorkspaceRight:
+            self = .focusNavigation(.windowOrWorkspaceRight)
         case let .column(columnIndex):
             guard let zeroBasedIndex = IPCWorkspaceCommand.zeroBasedIndex(from: columnIndex) else {
                 return nil

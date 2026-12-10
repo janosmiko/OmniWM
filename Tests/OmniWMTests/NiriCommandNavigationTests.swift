@@ -106,21 +106,72 @@ final class NiriCommandNavigationTests: XCTestCase {
         }
     }
 
-    private func select(_ index: Int, in fixture: Fixture) {
+    func testHorizontalWindowOrWorkspaceCommandSkipsEmptyWorkspacesAndLandsOnEdgeColumn() throws {
+        let rows = [
+            (source: 0, right: true, target: Optional(2), switchesWorkspace: false),
+            (source: 2, right: true, target: Optional(3), switchesWorkspace: true),
+            (source: 3, right: false, target: Optional(2), switchesWorkspace: true),
+            (source: 0, right: false, target: Optional<Int>.none, switchesWorkspace: false)
+        ]
+        for row in rows {
+            let fixture = try makeFixture(emptyWorkspaceBeforeNext: true)
+            let sourceWorkspace = row.source == 3 ? fixture.nextWorkspace : fixture.workspace
+            let targetWorkspace = row.switchesWorkspace
+                ? (sourceWorkspace == fixture.workspace ? fixture.nextWorkspace : fixture.workspace)
+                : sourceWorkspace
+            select(row.source, in: fixture, workspace: sourceWorkspace)
+            fixture.controller.layoutRefreshController.resetState()
+            let manager = fixture.controller.workspaceManager
+
+            try LayoutRefreshTestSupport
+                .withBlocked(fixture.controller, in: sourceWorkspace, reason: .layoutCommand) {
+                    XCTAssertEqual(fixture.controller.commandHandler.performCommand(
+                        .focusNavigation(row.right ? .windowOrWorkspaceRight : .windowOrWorkspaceLeft)
+                    ), .executed)
+
+                    guard let targetIndex = row.target else {
+                        XCTAssertEqual(fixture.controller.activeWorkspace()?.id, sourceWorkspace)
+                        XCTAssertTrue(fixture.recorder.tokens.isEmpty)
+                        return
+                    }
+                    let target = fixture.nodes[targetIndex]
+                    XCTAssertEqual(fixture.controller.activeWorkspace()?.id, targetWorkspace)
+                    if row.switchesWorkspace {
+                        let refresh = try XCTUnwrap(
+                            fixture.controller.layoutRefreshController.layoutState.pendingRefresh
+                        )
+                        for action in refresh.postLayoutActions {
+                            action.runIfCurrent(using: manager)
+                        }
+                    }
+                    XCTAssertEqual(fixture.recorder.tokens, [target.token])
+                    XCTAssertEqual(manager.niriViewportState(for: targetWorkspace).selectedNodeId, target.id)
+                }
+        }
+    }
+
+    private func select(_ index: Int, in fixture: Fixture, workspace: WorkspaceDescriptor.ID? = nil) {
+        let workspace = workspace ?? fixture.workspace
         let target = fixture.nodes[index]
         let manager = fixture.controller.workspaceManager
-        XCTAssertTrue(manager.setManagedFocus(target.token, in: fixture.workspace, onMonitor: fixture.monitor.id))
+        if workspace != fixture.workspace {
+            _ = manager.focusWorkspace(id: workspace)
+        }
+        XCTAssertTrue(manager.setManagedFocus(target.token, in: workspace, onMonitor: fixture.monitor.id))
         _ = manager.commitWorkspaceSelection(
             nodeId: target.id,
             focusedToken: target.token,
-            in: fixture.workspace,
+            in: workspace,
             onMonitor: fixture.monitor.id
         )
-        XCTAssertEqual(fixture.controller.activeWorkspace()?.id, fixture.workspace)
+        XCTAssertEqual(fixture.controller.activeWorkspace()?.id, workspace)
         fixture.recorder.tokens.removeAll()
     }
 
-    private func makeFixture(commitInitialViewport: Bool = true) throws -> Fixture {
+    private func makeFixture(
+        commitInitialViewport: Bool = true,
+        emptyWorkspaceBeforeNext: Bool = false
+    ) throws -> Fixture {
         let recorder = FocusRecorder()
         let controller = WindowAdmissionTestSupport.controller(
             prefix: "NiriCommandNavigationTests",
@@ -159,7 +210,13 @@ final class NiriCommandNavigationTests: XCTestCase {
         let manager = controller.workspaceManager
         manager.applyMonitorConfigurationChange([monitor])
         let workspace = try XCTUnwrap(manager.workspaceId(for: "1", createIfMissing: true))
-        let nextWorkspace = try XCTUnwrap(manager.workspaceId(for: "2", createIfMissing: true))
+        if emptyWorkspaceBeforeNext {
+            let emptyWorkspace = try XCTUnwrap(manager.workspaceId(for: "2", createIfMissing: true))
+            manager.assignWorkspaceToMonitor(emptyWorkspace, monitorId: monitor.id)
+        }
+        let nextWorkspace = try XCTUnwrap(
+            manager.workspaceId(for: emptyWorkspaceBeforeNext ? "3" : "2", createIfMissing: true)
+        )
         manager.assignWorkspaceToMonitor(workspace, monitorId: monitor.id)
         manager.assignWorkspaceToMonitor(nextWorkspace, monitorId: monitor.id)
         _ = manager.focusWorkspace(id: workspace)
@@ -211,5 +268,76 @@ final class NiriCommandNavigationTests: XCTestCase {
             nodes: nodes,
             recorder: recorder
         )
+    }
+}
+
+@MainActor
+extension NiriCommandNavigationTests {
+    func testHorizontalWindowOrWorkspaceCommandWalksThroughDwindleWorkspace() throws {
+        let fixture = try makeFixture(emptyWorkspaceBeforeNext: true)
+        let controller = fixture.controller
+        let manager = controller.workspaceManager
+        let (leftDwindle, rightDwindle) = try makeNextWorkspaceDwindle(fixture)
+        let engine = try XCTUnwrap(controller.dwindleEngine)
+        select(2, in: fixture)
+
+        func press(_ action: FocusNavigationAction) throws {
+            fixture.recorder.tokens.removeAll()
+            controller.layoutRefreshController.resetState()
+            let active = try XCTUnwrap(controller.activeWorkspace()?.id)
+            try LayoutRefreshTestSupport.withBlocked(controller, in: active, reason: .layoutCommand) {
+                XCTAssertEqual(controller.commandHandler.performCommand(.focusNavigation(action)), .executed)
+                if let refresh = controller.layoutRefreshController.layoutState.pendingRefresh {
+                    for postLayout in refresh.postLayoutActions {
+                        postLayout.runIfCurrent(using: manager)
+                    }
+                }
+            }
+        }
+
+        try press(.windowOrWorkspaceRight)
+        XCTAssertEqual(controller.activeWorkspace()?.id, fixture.nextWorkspace)
+        XCTAssertEqual(fixture.recorder.tokens, [leftDwindle])
+        XCTAssertEqual(engine.selectedNode(in: fixture.nextWorkspace)?.tile?.activeToken, leftDwindle)
+
+        try press(.windowOrWorkspaceRight)
+        XCTAssertEqual(controller.activeWorkspace()?.id, fixture.nextWorkspace)
+        XCTAssertEqual(fixture.recorder.tokens, [rightDwindle])
+
+        try press(.windowOrWorkspaceLeft)
+        XCTAssertEqual(fixture.recorder.tokens, [leftDwindle])
+
+        try press(.windowOrWorkspaceLeft)
+        XCTAssertEqual(controller.activeWorkspace()?.id, fixture.workspace)
+        XCTAssertEqual(fixture.recorder.tokens, [fixture.nodes[2].token])
+    }
+
+    private func makeNextWorkspaceDwindle(_ fixture: Fixture) throws -> (left: WindowToken, right: WindowToken) {
+        let controller = fixture.controller
+        let manager = controller.workspaceManager
+        var configurations = controller.settings.workspaces.configurations
+        if let index = configurations.firstIndex(where: { $0.name == "3" }) {
+            configurations[index].layoutType = .dwindle
+        } else {
+            configurations.append(WorkspaceConfiguration(name: "3", layoutType: .dwindle))
+        }
+        controller.settings.workspaces.configurations = configurations
+        manager.applySettings()
+        XCTAssertEqual(manager.activeLayoutKind(for: fixture.nextWorkspace), .dwindle)
+        controller.dwindleLayoutHandler.enableDwindleLayout()
+        let engine = try XCTUnwrap(controller.dwindleEngine)
+        let extra = WindowToken(pid: 991_415, windowId: 991_425)
+        _ = WindowAdmissionTestSupport.track(extra, in: fixture.nextWorkspace, controller: controller)
+        manager.withEngineMutationScope {
+            _ = engine.addWindow(token: fixture.nodes[3].token, to: fixture.nextWorkspace, activeWindowFrame: nil)
+            _ = engine.addWindow(token: extra, to: fixture.nextWorkspace, activeWindowFrame: nil)
+            _ = engine.calculateLayout(for: fixture.nextWorkspace, screen: fixture.monitor.visibleFrame)
+        }
+        let tokens = [fixture.nodes[3].token, extra]
+        let left = try XCTUnwrap(tokens.min {
+            (engine.tileFrame(for: $0, in: fixture.nextWorkspace)?.minX ?? 0)
+                < (engine.tileFrame(for: $1, in: fixture.nextWorkspace)?.minX ?? 0)
+        })
+        return (left, try XCTUnwrap(tokens.first { $0 != left }))
     }
 }

@@ -319,7 +319,7 @@ extension CommandHandler {
         }
     }
 
-    private func currentLayoutType() -> LayoutType {
+    func currentLayoutType() -> LayoutType {
         guard let controller else { return .niri }
         guard let ws = controller.activeWorkspace() else { return .niri }
         return controller.settings.workspaces.layoutType(for: ws.name)

@@ -32,6 +32,10 @@ extension CommandHandler {
             controller.niriLayoutHandler.focusWindowOrWorkspaceInNiri(direction: .down)
         case .windowOrWorkspaceUp:
             controller.niriLayoutHandler.focusWindowOrWorkspaceInNiri(direction: .up)
+        case .windowOrWorkspaceLeft:
+            focusWindowOrWorkspaceHorizontally(direction: .left, controller: controller)
+        case .windowOrWorkspaceRight:
+            focusWindowOrWorkspaceHorizontally(direction: .right, controller: controller)
         case .columnFirst:
             controller.niriLayoutHandler.focusColumnFirstInNiri()
         case .columnLast:
@@ -44,6 +48,18 @@ extension CommandHandler {
             controller.niriLayoutHandler.centerVisibleColumns()
         }
         return .executed
+    }
+
+    private func focusWindowOrWorkspaceHorizontally(direction: Direction, controller: WMController) {
+        switch currentLayoutType() {
+        case .dwindle:
+            if !controller.dwindleLayoutHandler.focusNeighbor(direction: direction) {
+                controller.workspaceNavigationHandler.switchToAdjacentOccupiedWorkspace(isNext: direction == .right)
+            }
+        case .niri,
+             .defaultLayout:
+            controller.niriLayoutHandler.focusWindowOrWorkspaceInNiri(direction: direction)
+        }
     }
 
     func perform(_ action: WorkspaceAction, source: Source, controller: WMController) -> ExternalCommandResult {
