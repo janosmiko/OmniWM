@@ -42,8 +42,10 @@ final class NiriFillScreenLayoutTests: XCTestCase {
             controller.layoutRefreshController.layoutState.hasCompletedInitialRefresh = true
             if let firstWidth {
                 let engine = try XCTUnwrap(controller.niriEngine)
-                let column = try XCTUnwrap(engine.findNode(for: first, in: workspaceId)
-                    .flatMap { engine.column(of: $0) })
+                let column = try XCTUnwrap(
+                    engine.findNode(for: first, in: workspaceId)
+                        .flatMap { engine.column(of: $0) }
+                )
                 column.width = firstWidth
                 try layout(workspaceId, controller: controller)
             }

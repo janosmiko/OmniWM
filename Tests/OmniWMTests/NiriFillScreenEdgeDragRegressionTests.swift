@@ -147,8 +147,10 @@ final class NiriFillScreenEdgeDragRegressionTests: XCTestCase {
                         let filled = abs(frames[0].minX - (working.minX + gap)) < 1
                             && abs(frames[1].maxX - (working.maxX - gap)) < 1
                         if round == 1, recorded.count != 2 || !filled {
-                            failures.append("\(label) recorded=\(recorded.count) "
-                                + "frames=\(frames.map { (Int($0.minX), Int($0.maxX)) })")
+                            failures.append(
+                                "\(label) recorded=\(recorded.count) "
+                                    + "frames=\(frames.map { (Int($0.minX), Int($0.maxX)) })"
+                            )
                         }
                     }
                 }
@@ -182,8 +184,10 @@ final class NiriFillScreenEdgeDragRegressionTests: XCTestCase {
                         let filled = abs(frames[0].minX - (working.minX + gap)) < 1
                             && abs(frames[1].maxX - (working.maxX - gap)) < 1
                         if recorded.count != 2 || !filled {
-                            failures.append("\(label) recorded=\(recorded.count) "
-                                + "frames=\(frames.map { (Int($0.minX), Int($0.maxX)) })")
+                            failures.append(
+                                "\(label) recorded=\(recorded.count) "
+                                    + "frames=\(frames.map { (Int($0.minX), Int($0.maxX)) })"
+                            )
                         }
                     }
                 }
@@ -237,8 +241,10 @@ final class NiriFillScreenEdgeDragRegressionTests: XCTestCase {
         }
         let leftDuring = try XCTUnwrap(fixture.frame(left))
         if abs(leftDuring.minX - leftBefore.minX) > 1 {
-            print("[edge-drag] left moved during drag: \(Int(leftBefore.minX)) -> \(Int(leftDuring.minX)) "
-                + "delta=\(delta) scrolling=\(scrolling())")
+            print(
+                "[edge-drag] left moved during drag: \(Int(leftBefore.minX)) -> \(Int(leftDuring.minX)) "
+                    + "delta=\(delta) scrolling=\(scrolling())"
+            )
         }
         handler.pressedMouseButtonsProvider = { 0 }
         handler.dispatchMouseUp(at: CGPoint(x: press.x + delta, y: press.y))
@@ -307,8 +313,10 @@ final class NiriFillScreenEdgeDragRegressionTests: XCTestCase {
             }
             XCTAssertNotNil(plans.first { $0.workspaceId == fixture.workspaceId })
             let leftFrame = try XCTUnwrap(fixture.frame(left))
-            print("[edge-drag] \(scenario.name) mid-drag left=\(Int(leftFrame.minX))..\(Int(leftFrame.maxX)) "
-                + "claimed=\(claimed)")
+            print(
+                "[edge-drag] \(scenario.name) mid-drag left=\(Int(leftFrame.minX))..\(Int(leftFrame.maxX)) "
+                    + "claimed=\(claimed)"
+            )
         }
         handler.pressedMouseButtonsProvider = { 0 }
         handler.dispatchMouseUp(at: CGPoint(x: press.x + delta, y: press.y))
