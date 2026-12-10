@@ -21,6 +21,18 @@ local function secondaryHasContent(bar: Bar): boolean
     return false
 end
 
+local function level(ctx: Context, value: number?)
+    local scale = look.scale(ctx)
+    local w, h = 3 * scale, look.px(ctx, "symbol")
+    local fraction = math.clamp((value or 0) / 100, 0, 1)
+    local bar = { w = w, h = h, radius = w / 2, fill = TRACK }
+    if fraction > 0 then
+        bar[1] = ui.box{ w = w, h = h * fraction, radius = w / 2, align = "bottom", animate = "ease",
+            fill = if fraction >= 0.9 then "warning" else "accent" }
+    end
+    return ui.stack(bar)
+end
+
 function render(ctx: Context)
     local bar = ctx.data.bar
     local style = bar.style
@@ -37,6 +49,9 @@ function render(ctx: Context)
     else
         local props = table.clone(behaviour)
         props[1] = look.barGlyph(ctx, glyph)
+        if not style.vertical then
+            props[2] = ui.row{ gap = 2 * look.scale(ctx), level(ctx, ctx.data.cpu), level(ctx, ctx.data.memory) }
+        end
         button = look.bar(ctx, props)
     end
     for key, value in behaviour do

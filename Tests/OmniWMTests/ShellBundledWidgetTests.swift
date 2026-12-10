@@ -614,6 +614,19 @@ final class ShellBundledWidgetTests: XCTestCase {
         return ShellBarWorkspace(id: "workspace", name: "Workspace", focused: true, windows: [item])
     }
 
+    func testSystemStatsButtonShowsLiveCPUAndMemoryLevels() throws {
+        let data = try fullData()
+        try renderStyle("default", widget: "system-stats", data: data, inspect: { view, nodes, _ in
+            guard view == OMNI_VIEW_BAR else { return }
+            func level(_ role: ShellRole) throws -> Float {
+                try XCTUnwrap(nodes.first { Int($0.fill_role & 0xFF) == role.rawValue + 1 }).height
+            }
+            let cpu = try level(.accent)
+            let memory = try level(.warning)
+            XCTAssertEqual(memory / cpu, 91 / 42, accuracy: 0.05)
+        })
+    }
+
     func testBundledWidgetsRenderWithMissingDataAndIslandLayouts() throws {
         let full = try fullData()
         let essentials = full.filter { Self.essentials.contains($0.0) }
