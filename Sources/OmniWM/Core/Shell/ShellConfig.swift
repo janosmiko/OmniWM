@@ -103,8 +103,8 @@ extension ShellConfig {
     static let profilesKey = "profiles"
     private static let topKeys: Set = ["profile", "weather", profilesKey]
     private static let profileKeys: Set = [
-        "theme", "scheme", "leading", "center", "trailing", "priority", "widgets", "weather", "hiddenBarWidget",
-        "systemStatsWidget", "drawer", "workspaceBar", "hiddenBar", "monitorBarOverrides", "island", "barShader"
+        "theme", "scheme", "appearance", "leading", "center", "trailing", "priority", "widgets", "weather", "barShader",
+        "hiddenBarWidget", "systemStatsWidget", "drawer", "workspaceBar", "hiddenBar", "monitorBarOverrides", "island"
     ]
     private static let themeKeys: Set = ["light", "dark", "workspaceBar"]
 
@@ -197,6 +197,10 @@ extension ShellConfig {
         config.barShader = ShellBarShader.parse(table["barShader"], problems: &problems)
         applyComponentTrust(own, to: &config)
         applyBarSettings(table, to: &config, inputs: &inputs, &problems)
+        guard let value = table["appearance"] else { return }
+        config.theme.appearance = ShellAppearance(setting: value)
+        guard config.theme.appearance == nil else { return }
+        report("shell.luau: appearance must be light or dark", &problems)
     }
 
     private static func applyComponentTrust(_ own: [String: SettingsLuauValue], to config: inout ShellConfig) {

@@ -55,6 +55,7 @@ struct ShellTheme: Equatable {
     var dark: [NSColor]
     var derivedLight = ShellTheme.derivedRoles
     var derivedDark = ShellTheme.derivedRoles
+    var appearance: ShellAppearance?
 
     static var native: ShellTheme {
         let colors: [NSColor] = [
@@ -155,6 +156,7 @@ final class ShellPalette {
     }
 
     func refresh(theme: ShellTheme, appearance: NSAppearance) {
+        let appearance = theme.appearance.flatMap { NSAppearance(named: $0.dark ? .darkAqua : .aqua) } ?? appearance
         let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         let source = dark ? theme.dark : theme.light
         var resolved: [CGColor] = []

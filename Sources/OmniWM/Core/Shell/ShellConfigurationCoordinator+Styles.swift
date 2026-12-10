@@ -41,6 +41,14 @@ extension ShellConfigurationCoordinator {
         }
     }
 
+    @discardableResult
+    func selectAppearance(_ appearance: ShellAppearance?, profile: String? = nil) async throws -> Bool {
+        let profile = try await explicitProfile(profile)
+        return try await editFile(refreshMetadata: false, scansSources: false) {
+            try ShellProfiles.selectAppearance(appearance, profile: profile, in: $0)
+        }
+    }
+
     var profiles: [String] {
         styles.map(\.name)
     }

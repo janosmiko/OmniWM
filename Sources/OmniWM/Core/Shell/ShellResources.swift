@@ -26,7 +26,9 @@ final class ShellResources {
 
     func refreshPalettes(theme: ShellTheme) {
         palette.refresh(theme: theme, appearance: NSApplication.shared.effectiveAppearance)
-        darkPalette.refresh(theme: theme, appearance: ShellPalette.darkAppearance)
+        var solidBlack = theme
+        solidBlack.appearance = nil
+        darkPalette.refresh(theme: solidBlack, appearance: ShellPalette.darkAppearance)
     }
 
     init(

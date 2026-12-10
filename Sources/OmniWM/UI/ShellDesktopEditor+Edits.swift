@@ -149,6 +149,11 @@ extension ShellDesktopEditor {
         perform { [configuration] in _ = try await configuration.selectScheme(scheme, profile: profile) }
     }
 
+    func selectAppearance(_ appearance: ShellAppearance?) {
+        let profile = selectedStyle
+        perform { [configuration] in _ = try await configuration.selectAppearance(appearance, profile: profile) }
+    }
+
     func setSystemStats(_ enabled: Bool) {
         let profile = selectedStyle
         perform { [configuration] in try await configuration.setSystemStatsEnabled(enabled, profile: profile) }

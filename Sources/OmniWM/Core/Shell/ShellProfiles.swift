@@ -91,6 +91,17 @@ enum ShellProfiles {
         )
     }
 
+    static func selectAppearance(
+        _ appearance: ShellAppearance?, profile: String? = nil, in shellDirectory: URL
+    ) throws -> Bool {
+        let config = try config(profile: profile, in: shellDirectory)
+        guard appearance != config.theme.appearance else { return false }
+        return try setNodes(
+            [(key("appearance", of: config.profile), appearance.map { .string($0.dark ? "dark" : "light") })],
+            in: shellDirectory
+        )
+    }
+
     static func config(profile: String?, in shellDirectory: URL) throws -> ShellConfig {
         guard let profile else { return ShellConfig.resolve(shellDirectory: shellDirectory) }
         var problems: [String] = []

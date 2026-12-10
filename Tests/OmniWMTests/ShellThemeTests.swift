@@ -132,6 +132,47 @@ final class ShellThemeTests: XCTestCase {
         XCTAssertEqual(config.theme.dark, ShellTheme.native.dark)
     }
 
+    @MainActor
+    func testProfileAppearanceForcesTheMatchingThemeTable() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let themes = root.appendingPathComponent("themes", isDirectory: true)
+        try FileManager.default.createDirectory(at: themes, withIntermediateDirectories: true)
+        try Data("return { light = { surface = \"#FFFFFF\" }, dark = { surface = \"#000000\" } }\n".utf8)
+            .write(to: themes.appendingPathComponent("ocean.luau"))
+        let light = try XCTUnwrap(NSAppearance(named: .aqua))
+        let dark = try XCTUnwrap(NSAppearance(named: .darkAqua))
+        let surface = Color(packed: 0, role: UInt16(ShellRole.surface.rawValue + 1) | (255 << 8))
+        for (forced, system, expected) in [
+            ("dark", light, "#000000"), ("light", dark, "#FFFFFF"), (nil, light, "#FFFFFF"), (nil, dark, "#000000")
+        ] {
+            let line = forced.map { "appearance = \"\($0)\", " } ?? ""
+            try Data("return { profiles = { default = { \(line)theme = \"ocean\" } } }\n".utf8)
+                .write(to: root.appendingPathComponent("shell.luau"))
+            var problems: [String] = []
+            let config = try XCTUnwrap(ShellConfig.load(shellDirectory: root, problems: &problems))
+            XCTAssertEqual(problems, [])
+            let palette = ShellPalette(theme: config.theme, appearance: system)
+            let color = try XCTUnwrap(palette.color(surface))
+            let red = try XCTUnwrap(color.components?.first)
+            XCTAssertEqual(red, expected == "#FFFFFF" ? 1 : 0, accuracy: 0.01, "\(forced ?? "system") \(system.name)")
+        }
+    }
+
+    func testSelectAppearanceWritesTheProfileKeyAndRemovesItForSystem() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        XCTAssertNil(ShellConfig.resolve(shellDirectory: root).theme.appearance)
+        XCTAssertTrue(try ShellProfiles.selectAppearance(ShellAppearance(dark: true), in: root))
+        XCTAssertFalse(try ShellProfiles.selectAppearance(ShellAppearance(dark: true), in: root))
+        XCTAssertEqual(ShellConfig.resolve(shellDirectory: root).theme.appearance, ShellAppearance(dark: true))
+        XCTAssertTrue(try ShellProfiles.selectAppearance(nil, in: root))
+        let text = try String(contentsOf: root.appendingPathComponent("shell.luau"), encoding: .utf8)
+        XCTAssertNil(try ShellLuauDocument(Data(text.utf8)).value["profiles"]?["default"]?["appearance"], text)
+        XCTAssertNil(ShellConfig.resolve(shellDirectory: root).theme.appearance)
+    }
+
     func testEveryThemeGetsReadableContainersAndAccents() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }

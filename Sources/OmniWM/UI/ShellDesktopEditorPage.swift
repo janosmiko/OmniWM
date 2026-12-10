@@ -128,6 +128,13 @@ struct ShellDesktopEditorPage: View {
                             }
                         }
                     }
+                    Picker("Appearance", selection: Binding(
+                        get: { snapshot.config.theme.appearance }, set: { editor.selectAppearance($0) }
+                    )) {
+                        Text("System").tag(ShellAppearance?.none)
+                        Text("Light").tag(ShellAppearance?.some(ShellAppearance(dark: false)))
+                        Text("Dark").tag(ShellAppearance?.some(ShellAppearance(dark: true)))
+                    }
                     Text("Edits save to \(editor.configuration.styleTitle(editor.selectedStyle))")
                         .font(.caption).foregroundStyle(.secondary)
                 }

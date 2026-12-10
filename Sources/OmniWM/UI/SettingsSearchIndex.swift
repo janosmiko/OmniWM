@@ -377,6 +377,7 @@ extension SettingsSearchIndex {
         setting("Style Profile", section: .styles),
         setting("Color Palette", section: .styles),
         setting("Wallpaper Colors", section: .styles),
+        setting("Appearance", section: .styles),
         setting("Clock", section: .styles, itemID: "clock"),
         setting("Weather", section: .styles, itemID: "weather"),
         setting("World Clock", section: .styles, itemID: "world-clock"),

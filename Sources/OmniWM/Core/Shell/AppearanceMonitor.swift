@@ -19,11 +19,20 @@ enum ShellAppearanceCommand: Equatable, Sendable {
     }
 }
 
-struct ShellAppearance: Equatable, Sendable, ShellValueWritable {
+struct ShellAppearance: Hashable, Sendable, ShellValueWritable {
     var dark: Bool
 
     func write(into writer: inout ShellValueWriter) {
         writer.string(dark ? "dark" : "light")
+    }
+
+    init(dark: Bool) {
+        self.dark = dark
+    }
+
+    init?(setting: SettingsLuauValue) {
+        guard case let .string(name) = setting, name == "dark" || name == "light" else { return nil }
+        dark = name == "dark"
     }
 
     static func of(_ appearance: NSAppearance) -> ShellAppearance {
