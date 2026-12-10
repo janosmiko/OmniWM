@@ -73,6 +73,15 @@ local function skin(look)
         end
         return "battery.0percent"
     end
+    -- A reserved width leaves the slack after a short value, and a capsule border makes it visible.
+    local function unreserve(element)
+        if element.kind == 2 then
+            element.reserve = nil
+        end
+        for _, child in ipairs(element) do
+            unreserve(child)
+        end
+    end
     local function capsuled(ctx)
         return look.capsules and ctx and ctx.select("bar", "style", "transparent")
             and ctx.select("bar", "style", "backgrounds")
@@ -86,7 +95,7 @@ local function skin(look)
         props.pad = props.pad or 4 * scale
         props.radius = look.radius(6 * scale)
         if props.onClick or props.onRightClick then
-            props.hover = props.hover or look.hover
+            props.hover = props.hover or (if capsule then "highestSurface" else look.hover)
         end
         if props.symbol then
             table.insert(props, 1, look.glyph{ name = props.symbol, size = look.px(ctx, "symbol"), color = props.tint })
@@ -99,6 +108,7 @@ local function skin(look)
             local edge = math.max(0, math.round(size * 0.3) - props.gap)
             if not vertical and not props.w then
                 props.pad = 0
+                unreserve(props)
                 table.insert(props, 1, ui.box{ w = edge, h = 1 })
                 props[#props + 1] = ui.box{ w = edge, h = 1 }
             elseif vertical and not props.h then

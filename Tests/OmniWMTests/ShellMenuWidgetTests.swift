@@ -114,15 +114,27 @@ final class ShellMenuWidgetTests: XCTestCase {
         bar.style.transparent = true
         bar.style.backgrounds = true
         bar.workspaces = [ShellBarWorkspace(id: "1", name: "1", focused: false, windows: [])]
-        let cases = [("apple-menu", "dots"), ("app-menu", "dots"), ("workspaces", "dots"), ("workspaces", "pills")]
+        let cases = [
+            ("apple-menu", "dots"),
+            ("app-menu", "dots"),
+            ("workspaces", "dots"),
+            ("workspaces", "pills"),
+            ("clock", "dots")
+        ]
+        let role = { (color: Color) in ShellRole(rawValue: Int(color.role & 0xFF) - 1) }
         for (name, indicator) in cases {
             let widget = try makeWidget(name, config: config, scale: 2)
             setApp(widget, bundle: "com.apple.finder")
+            widget.set("clock") { $0.string("9:41") }
+            widget.set("date") { $0.string("Fri Nov 27") }
             let settings = ShellServiceValue.object(["indicator": .bytes(Array(indicator.utf8))])
             widget.set("settings") { settings.write(to: &$0) }
             widget.render(bar)
-            let fills = widget.tree().compactMap { ShellRole(rawValue: Int($0.paint.fill.role & 0xFF) - 1) }
-            XCTAssertTrue(fills.contains(.surface), "\(name) \(indicator): \(fills)")
+            let capsules = widget.tree().filter { role($0.paint.fill) == .surface }
+            XCTAssertFalse(capsules.isEmpty, "\(name) \(indicator)")
+            for capsule in capsules where capsule.content.hover.isVisible {
+                XCTAssertEqual(role(capsule.content.hover), .highestSurface, "\(name) \(indicator) hover")
+            }
         }
     }
 

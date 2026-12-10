@@ -84,6 +84,25 @@ final class ShellBarIconSizeTests: XCTestCase {
         }
     }
 
+    func testCapsuleBarTextsDropReservedWidthSoPaddingStaysEven() throws {
+        for name in ["battery", "clock", "stats", "volume", "weather"] {
+            let widget = try ShellRenderedWidget(name)
+            for capsule in [false, true] {
+                feed(widget, name: name)
+                var data = try bar(scale: 1)
+                data.style.transparent = capsule
+                data.style.backgrounds = capsule
+                widget.render(data)
+                let texts = widget.tree().filter { $0.kind == .label }
+                XCTAssertFalse(texts.isEmpty, name)
+                XCTAssertEqual(
+                    texts.contains { $0.content.reserve != 0 }, !capsule,
+                    "\(name) capsule=\(capsule)"
+                )
+            }
+        }
+    }
+
     func testWiFiFanFillsTheBarSymbolBox() throws {
         let barSymbol = try Self.look("module.size.barSymbol")
         let bands = try ShellRenderedWidget.bundledNumber("module.bandCount", requiring: "wifi", from: "wifi")

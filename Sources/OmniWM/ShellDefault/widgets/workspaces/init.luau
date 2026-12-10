@@ -291,6 +291,7 @@ local function paint(pill, workspace: BarWorkspace, style: BarStyle, m: Metrics,
         elseif style.backgrounds then "foreground/0.04" else nil
     if m.capsule and m.indicator == "pills" then
         pill.radius = m.across / 2
+        pill.hover = "highestSurface"
         pill.border = if workspace.focused then (if style.accents then "accent" else "foreground") else "border"
         pill.borderWidth = if workspace.focused then 1 else 0.5
     end

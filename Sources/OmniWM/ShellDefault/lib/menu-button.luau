@@ -10,7 +10,7 @@ function button.render(ctx: Context, props)
     local image = if props.symbol then ui.symbol{ name = props.symbol, size = icon, w = icon, h = icon, color = "foreground" }
         else ui.icon{ app = props.app, pid = props.pid, w = icon, h = icon, placeholder = "app.dashed" }
     return ui.stack{ w = size, h = size, onClick = props.action, help = props.help,
-        radius = if capsule then size / 2 else 4, hover = "foreground/0.12",
+        radius = if capsule then size / 2 else 4, hover = if capsule then "highestSurface" else "foreground/0.12",
         fill = if capsule then "surface" else nil, border = if capsule then "border" else nil,
         borderWidth = if capsule then 0.5 else nil,
         image }
