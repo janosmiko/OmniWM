@@ -5,8 +5,6 @@ import ApplicationServices
 import Foundation
 
 extension ShellNotificationAccessibility.Session {
-    private static let stackSubrole = "AXNotificationCenterBannerStack"
-
     // One stack's Clear All removes every notification it groups, which beats closing banners one by one.
     func clearBatchItem() -> ShellNotificationActionOutcome {
         do {
@@ -61,7 +59,7 @@ extension ShellNotificationAccessibility.Session {
     // A peer that vanished since the snapshot is no stack and must not abort the target's own path.
     private func isStack(_ element: AXUIElement) throws -> Bool {
         do {
-            return try string(element, kAXSubroleAttribute) == Self.stackSubrole
+            return try ShellNotificationAccessibility.isStack(string(element, kAXSubroleAttribute))
         } catch is ShellNotificationAccessibility.ExpiredElement {
             return false
         }

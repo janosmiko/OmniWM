@@ -18,6 +18,21 @@ final class ShellNotificationDismissAllSessionTests: XCTestCase {
         ]
     }
 
+    func testAlertStyleSubrolesMatchLikeBannerSubroles() {
+        for subrole in ["AXNotificationCenterBanner", "AXNotificationCenterAlert"] {
+            XCTAssertTrue(ShellNotificationAccessibility.isSingle(subrole), subrole)
+            XCTAssertFalse(ShellNotificationAccessibility.isStack(subrole), subrole)
+        }
+        for subrole in ["AXNotificationCenterBannerStack", "AXNotificationCenterAlertStack"] {
+            XCTAssertTrue(ShellNotificationAccessibility.isStack(subrole), subrole)
+            XCTAssertFalse(ShellNotificationAccessibility.isSingle(subrole), subrole)
+        }
+        for subrole in [nil, "AXHostingView"] {
+            XCTAssertFalse(ShellNotificationAccessibility.isSingle(subrole))
+            XCTAssertFalse(ShellNotificationAccessibility.isStack(subrole))
+        }
+    }
+
     func testPartialFailuresContinueInOrderWithinOneHistoryLifetime() {
         let requests = requests()
         var events: [String] = []

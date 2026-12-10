@@ -19,7 +19,7 @@ extension ShellNotificationAccessibility.Session {
                 guard matches.count == 1
                 else { throw ShellNotificationAccessibility.ActionFailure(outcome: .ambiguous) }
                 let target = matches[0]
-                let individual = try string(target, kAXSubroleAttribute) == "AXNotificationCenterBanner"
+                let individual = try ShellNotificationAccessibility.isSingle(string(target, kAXSubroleAttribute))
                 trace("native.target", fields: "matches=\(matches.count) individual=\(individual)")
                 if individual { return target }
             }
@@ -34,7 +34,7 @@ extension ShellNotificationAccessibility.Session {
             current = try wait { value in
                 guard value.history else { throw ShellNotificationAccessibility.ActionFailure(outcome: .historyClosed) }
                 guard let matches = value.items[id], matches.count == 1 else { return false }
-                return try self.string(matches[0], kAXSubroleAttribute) == "AXNotificationCenterBanner"
+                return try ShellNotificationAccessibility.isSingle(self.string(matches[0], kAXSubroleAttribute))
             }
         }
     }
@@ -45,7 +45,7 @@ extension ShellNotificationAccessibility.Session {
     ) throws -> (UUID, AXUIElement) {
         for (id, matches) in snapshot.items where !expanded.contains(id) {
             guard matches.count == 1 else { throw ShellNotificationAccessibility.ActionFailure(outcome: .ambiguous) }
-            if try string(matches[0], kAXSubroleAttribute) == "AXNotificationCenterBannerStack" {
+            if try ShellNotificationAccessibility.isStack(string(matches[0], kAXSubroleAttribute)) {
                 return (id, matches[0])
             }
         }

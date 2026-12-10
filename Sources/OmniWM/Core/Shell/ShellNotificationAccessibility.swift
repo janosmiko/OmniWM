@@ -18,6 +18,15 @@ actor ShellNotificationAccessibility {
         Self.queue.asUnownedSerialExecutor()
     }
 
+    // Apps set to the Alerts style, such as Messages, get the Alert subroles instead of the Banner ones.
+    nonisolated static func isSingle(_ subrole: String?) -> Bool {
+        subrole == "AXNotificationCenterBanner" || subrole == "AXNotificationCenterAlert"
+    }
+
+    nonisolated static func isStack(_ subrole: String?) -> Bool {
+        subrole == "AXNotificationCenterBannerStack" || subrole == "AXNotificationCenterAlertStack"
+    }
+
     func perform(
         _ request: ShellNotificationActionRequest,
         notificationPID: pid_t,
@@ -386,7 +395,7 @@ extension ShellNotificationAccessibility.Session {
         guard let matches = try current.items[notificationRequest().id]
         else { throw ShellNotificationAccessibility.ActionFailure(outcome: .notFound) }
         guard matches.count == 1 else { throw ShellNotificationAccessibility.ActionFailure(outcome: .ambiguous) }
-        guard try string(matches[0], kAXSubroleAttribute) == "AXNotificationCenterBanner" else {
+        guard try ShellNotificationAccessibility.isSingle(string(matches[0], kAXSubroleAttribute)) else {
             throw ShellNotificationAccessibility.ActionFailure(outcome: .unsupported)
         }
         return matches[0]
