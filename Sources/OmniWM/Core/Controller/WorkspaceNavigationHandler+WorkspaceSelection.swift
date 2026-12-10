@@ -129,19 +129,24 @@ extension WorkspaceNavigationHandler {
     }
 
     // The workspace switch focuses the remembered window, so re-point it at the
-    // window next to the edge that the user crossed.
+    // window next to the edge that the user crossed. Minimized windows stay in the
+    // layout but cannot take focus, so skip them.
     private func selectEdgeWindow(in workspaceId: WorkspaceDescriptor.ID, first: Bool) {
         guard let controller else { return }
         let manager = controller.workspaceManager
+        let canFocus = { (token: WindowToken) in
+            manager.eligibleFocusCandidate(token, in: workspaceId, mode: .tiling) != nil
+        }
         switch manager.activeLayoutKind(for: workspaceId) {
         case .niri:
-            guard let columns = controller.niriEngine?.columns(in: workspaceId),
-                  let window = (first ? columns.first : columns.last)?.activeWindow
-            else { return }
+            guard let columns = controller.niriEngine?.columns(in: workspaceId) else { return }
+            let windows = columns.compactMap(\.activeWindow).filter { canFocus($0.token) }
+            guard let window = first ? windows.first : windows.last else { return }
             commitWorkspaceSelection(nodeId: window.id, focusedToken: window.token, in: workspaceId)
         case .dwindle:
             guard let engine = controller.dwindleEngine,
-                  let leaves = engine.root(for: workspaceId)?.collectAllLeaves().filter({ $0.tile != nil })
+                  let leaves = engine.root(for: workspaceId)?.collectAllLeaves()
+                      .filter({ leaf in leaf.tile.map { canFocus($0.activeToken) } ?? false })
             else { return }
             let leaf = first
                 ? leaves.min { ($0.cachedFrame?.minX ?? 0) < ($1.cachedFrame?.minX ?? 0) }

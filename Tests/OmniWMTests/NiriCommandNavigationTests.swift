@@ -150,6 +150,30 @@ final class NiriCommandNavigationTests: XCTestCase {
         }
     }
 
+    func testHorizontalWindowOrWorkspaceCommandSkipsMinimizedEdgeWindow() throws {
+        let fixture = try makeFixture(emptyWorkspaceBeforeNext: true)
+        let manager = fixture.controller.workspaceManager
+        XCTAssertTrue(manager.setWindowMinimized(true, token: fixture.nodes[2].token))
+        let target = try XCTUnwrap(fixture.controller.niriEngine?.column(of: fixture.nodes[0])?.activeWindow)
+        select(3, in: fixture, workspace: fixture.nextWorkspace)
+        fixture.controller.layoutRefreshController.resetState()
+
+        try LayoutRefreshTestSupport
+            .withBlocked(fixture.controller, in: fixture.nextWorkspace, reason: .layoutCommand) {
+                XCTAssertEqual(
+                    fixture.controller.commandHandler.performCommand(.focusNavigation(.windowOrWorkspaceLeft)),
+                    .executed
+                )
+                XCTAssertEqual(fixture.controller.activeWorkspace()?.id, fixture.workspace)
+                let refresh = try XCTUnwrap(fixture.controller.layoutRefreshController.layoutState.pendingRefresh)
+                for action in refresh.postLayoutActions {
+                    action.runIfCurrent(using: manager)
+                }
+                XCTAssertEqual(fixture.recorder.tokens, [target.token])
+                XCTAssertEqual(manager.niriViewportState(for: fixture.workspace).selectedNodeId, target.id)
+            }
+    }
+
     private func select(_ index: Int, in fixture: Fixture, workspace: WorkspaceDescriptor.ID? = nil) {
         let workspace = workspace ?? fixture.workspace
         let target = fixture.nodes[index]
