@@ -7,6 +7,7 @@ import Combine
 @testable import OmniWM
 import OmniWMAutomation
 import OmniWMIPC
+import OmniWMTestHostIsolation
 import XCTest
 
 @MainActor

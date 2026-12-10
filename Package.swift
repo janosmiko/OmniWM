@@ -243,13 +243,21 @@ let package = Package(
                 .treatAllWarnings(as: .error)
             ]
         ),
+        .target(
+            name: "OmniWMTestHostIsolation",
+            path: "Tests/OmniWMTestHostIsolation",
+            cSettings: [
+                .treatAllWarnings(as: .error)
+            ]
+        ),
         .testTarget(
             name: "OmniWMTests",
             dependencies: [
                 "OmniWM", "OmniWMAudioTap", "OmniWMAutomation", "OmniWMCatalog", "OmniWMCtl", "OmniWMLayerCorners",
                 "OmniWMMaterialColor",
                 "OmniWMScriptHost",
-                "OmniWMShellCore", "LauncherCaptureFixture"
+                "OmniWMShellCore", "LauncherCaptureFixture",
+                "OmniWMTestHostIsolation"
             ],
             path: "Tests/OmniWMTests",
             resources: [
