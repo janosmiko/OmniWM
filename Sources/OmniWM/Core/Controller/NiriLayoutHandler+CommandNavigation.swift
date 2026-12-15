@@ -82,7 +82,7 @@ extension NiriLayoutHandler {
             switch direction {
             case .left,
                  .right:
-                navigation.switchToAdjacentOccupiedWorkspace(isNext: direction == .right)
+                navigation.focusFloatingOrAdjacentWorkspace(isNext: direction == .right)
             case .up,
                  .down:
                 navigation.switchWorkspaceRelative(isNext: direction == .down, wrapAround: false)

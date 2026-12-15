@@ -128,34 +128,87 @@ extension WorkspaceNavigationHandler {
         )
     }
 
+    // Horizontal focus follows the workspace bar: tiled windows, then floating ones.
+    // Returns false when the focused window is not floating, so the layout moves focus.
+    func focusAcrossFloatingWindows(isNext: Bool) -> Bool {
+        guard let controller, let workspaceId = controller.activeWorkspace()?.id,
+              let focused = controller.focusedManagedTokenForCommand(),
+              controller.workspaceManager.isFloatingFocusToggleSource(focused, in: workspaceId)
+        else { return false }
+        let order = floatingFocusOrder(in: workspaceId)
+        let target = order.firstIndex(of: focused).map { isNext ? $0 + 1 : $0 - 1 }
+        if let target, order.indices.contains(target) {
+            navigate(to: order[target], in: workspaceId)
+        } else if !isNext, let tiled = selectEdgeTiledWindow(in: workspaceId, first: false) {
+            navigate(to: tiled, in: workspaceId)
+        } else {
+            switchToAdjacentOccupiedWorkspace(isNext: isNext)
+        }
+        return true
+    }
+
+    func focusFloatingOrAdjacentWorkspace(isNext: Bool) {
+        if isNext, let workspaceId = controller?.activeWorkspace()?.id,
+           let first = floatingFocusOrder(in: workspaceId).first
+        {
+            navigate(to: first, in: workspaceId)
+        } else {
+            switchToAdjacentOccupiedWorkspace(isNext: isNext)
+        }
+    }
+
+    private func navigate(to token: WindowToken, in workspaceId: WorkspaceDescriptor.ID) {
+        _ = controller?.windowActionHandler.navigateToWindowInternal(token: token, workspaceId: workspaceId)
+    }
+
+    private func floatingFocusOrder(in workspaceId: WorkspaceDescriptor.ID) -> [WindowToken] {
+        guard let manager = controller?.workspaceManager else { return [] }
+        return manager.floatingEntries(in: workspaceId).map(\.token).filter { token in
+            guard !manager.isScratchpadToken(token) else { return false }
+            return manager.eligibleFocusCandidate(token, in: workspaceId, mode: .floating) != nil
+        }
+    }
+
     // The workspace switch focuses the remembered window, so re-point it at the
-    // window next to the edge that the user crossed. Minimized windows stay in the
-    // layout but cannot take focus, so skip them.
+    // window next to the edge that the user crossed.
     private func selectEdgeWindow(in workspaceId: WorkspaceDescriptor.ID, first: Bool) {
-        guard let controller else { return }
+        let floating = floatingFocusOrder(in: workspaceId)
+        if !first, let last = floating.last {
+            commitWorkspaceSelection(nodeId: nil, focusedToken: last, in: workspaceId)
+        } else if selectEdgeTiledWindow(in: workspaceId, first: first) == nil, let edge = floating.first {
+            commitWorkspaceSelection(nodeId: nil, focusedToken: edge, in: workspaceId)
+        }
+    }
+
+    // Minimized windows stay in the layout but cannot take focus, so skip them.
+    @discardableResult
+    private func selectEdgeTiledWindow(in workspaceId: WorkspaceDescriptor.ID, first: Bool) -> WindowToken? {
+        guard let controller else { return nil }
         let manager = controller.workspaceManager
         let canFocus = { (token: WindowToken) in
             manager.eligibleFocusCandidate(token, in: workspaceId, mode: .tiling) != nil
         }
         switch manager.activeLayoutKind(for: workspaceId) {
         case .niri:
-            guard let columns = controller.niriEngine?.columns(in: workspaceId) else { return }
+            guard let columns = controller.niriEngine?.columns(in: workspaceId) else { return nil }
             let windows = columns.compactMap(\.activeWindow).filter { canFocus($0.token) }
-            guard let window = first ? windows.first : windows.last else { return }
+            guard let window = first ? windows.first : windows.last else { return nil }
             commitWorkspaceSelection(nodeId: window.id, focusedToken: window.token, in: workspaceId)
+            return window.token
         case .dwindle:
             guard let engine = controller.dwindleEngine,
                   let leaves = engine.root(for: workspaceId)?.collectAllLeaves()
                       .filter({ leaf in leaf.tile.map { canFocus($0.activeToken) } ?? false })
-            else { return }
+            else { return nil }
             let leaf = first
                 ? leaves.min { ($0.cachedFrame?.minX ?? 0) < ($1.cachedFrame?.minX ?? 0) }
                 : leaves.max { ($0.cachedFrame?.maxX ?? 0) < ($1.cachedFrame?.maxX ?? 0) }
-            guard let leaf, let token = leaf.tile?.activeToken else { return }
+            guard let leaf, let token = leaf.tile?.activeToken else { return nil }
             manager.withEngineMutationScope(in: workspaceId) {
                 engine.setSelectedNode(leaf, in: workspaceId)
             }
             commitWorkspaceSelection(nodeId: nil, focusedToken: token, in: workspaceId)
+            return token
         }
     }
 

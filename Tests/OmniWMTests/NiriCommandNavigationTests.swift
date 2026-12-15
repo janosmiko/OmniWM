@@ -300,40 +300,106 @@ extension NiriCommandNavigationTests {
     func testHorizontalWindowOrWorkspaceCommandWalksThroughDwindleWorkspace() throws {
         let fixture = try makeFixture(emptyWorkspaceBeforeNext: true)
         let controller = fixture.controller
-        let manager = controller.workspaceManager
         let (leftDwindle, rightDwindle) = try makeNextWorkspaceDwindle(fixture)
         let engine = try XCTUnwrap(controller.dwindleEngine)
         select(2, in: fixture)
 
-        func press(_ action: FocusNavigationAction) throws {
-            fixture.recorder.tokens.removeAll()
-            controller.layoutRefreshController.resetState()
-            let active = try XCTUnwrap(controller.activeWorkspace()?.id)
-            try LayoutRefreshTestSupport.withBlocked(controller, in: active, reason: .layoutCommand) {
-                XCTAssertEqual(controller.commandHandler.performCommand(.focusNavigation(action)), .executed)
-                if let refresh = controller.layoutRefreshController.layoutState.pendingRefresh {
-                    for postLayout in refresh.postLayoutActions {
-                        postLayout.runIfCurrent(using: manager)
-                    }
-                }
-            }
-        }
-
-        try press(.windowOrWorkspaceRight)
+        try press(.windowOrWorkspaceRight, in: fixture)
         XCTAssertEqual(controller.activeWorkspace()?.id, fixture.nextWorkspace)
         XCTAssertEqual(fixture.recorder.tokens, [leftDwindle])
         XCTAssertEqual(engine.selectedNode(in: fixture.nextWorkspace)?.tile?.activeToken, leftDwindle)
 
-        try press(.windowOrWorkspaceRight)
+        try press(.windowOrWorkspaceRight, in: fixture)
         XCTAssertEqual(controller.activeWorkspace()?.id, fixture.nextWorkspace)
         XCTAssertEqual(fixture.recorder.tokens, [rightDwindle])
 
-        try press(.windowOrWorkspaceLeft)
+        try press(.windowOrWorkspaceLeft, in: fixture)
         XCTAssertEqual(fixture.recorder.tokens, [leftDwindle])
 
-        try press(.windowOrWorkspaceLeft)
+        try press(.windowOrWorkspaceLeft, in: fixture)
         XCTAssertEqual(controller.activeWorkspace()?.id, fixture.workspace)
         XCTAssertEqual(fixture.recorder.tokens, [fixture.nodes[2].token])
+    }
+
+    func testHorizontalWindowOrWorkspaceCommandVisitsFloatingWindowsAfterTiledOnes() throws {
+        let fixture = try makeFixture(emptyWorkspaceBeforeNext: true)
+        let controller = fixture.controller
+        let first = addFloating(WindowToken(pid: 991_416, windowId: 991_426), to: fixture.workspace, in: fixture)
+        let second = addFloating(WindowToken(pid: 991_417, windowId: 991_427), to: fixture.workspace, in: fixture)
+        select(2, in: fixture)
+
+        let steps: [(FocusNavigationAction, WorkspaceDescriptor.ID, WindowToken)] = [
+            (.windowOrWorkspaceRight, fixture.workspace, first),
+            (.windowOrWorkspaceRight, fixture.workspace, second),
+            (.windowOrWorkspaceRight, fixture.nextWorkspace, fixture.nodes[3].token),
+            (.windowOrWorkspaceLeft, fixture.workspace, second),
+            (.windowOrWorkspaceLeft, fixture.workspace, first),
+            (.windowOrWorkspaceLeft, fixture.workspace, fixture.nodes[2].token)
+        ]
+        for (index, (action, workspace, target)) in steps.enumerated() {
+            try press(action, in: fixture)
+            XCTAssertEqual(controller.activeWorkspace()?.id, workspace, "step \(index)")
+            XCTAssertEqual(fixture.recorder.tokens, [target], "step \(index)")
+        }
+    }
+
+    func testHorizontalWindowOrWorkspaceCommandLeavesDwindleLayoutForFloatingWindow() throws {
+        let fixture = try makeFixture(emptyWorkspaceBeforeNext: true)
+        let (_, rightDwindle) = try makeNextWorkspaceDwindle(fixture)
+        let floating = addFloating(WindowToken(pid: 991_418, windowId: 991_428), to: fixture.nextWorkspace, in: fixture)
+        select(2, in: fixture)
+
+        try press(.windowOrWorkspaceRight, in: fixture)
+        try press(.windowOrWorkspaceRight, in: fixture)
+        XCTAssertEqual(fixture.recorder.tokens, [rightDwindle])
+
+        try press(.windowOrWorkspaceRight, in: fixture)
+        XCTAssertEqual(fixture.controller.activeWorkspace()?.id, fixture.nextWorkspace)
+        XCTAssertEqual(fixture.recorder.tokens, [floating])
+
+        try press(.windowOrWorkspaceLeft, in: fixture)
+        XCTAssertEqual(fixture.recorder.tokens, [rightDwindle])
+    }
+
+    private func press(_ action: FocusNavigationAction, in fixture: Fixture) throws {
+        let controller = fixture.controller
+        fixture.recorder.tokens.removeAll()
+        controller.layoutRefreshController.resetState()
+        let active = try XCTUnwrap(controller.activeWorkspace()?.id)
+        try LayoutRefreshTestSupport.withBlocked(controller, in: active, reason: .layoutCommand) {
+            XCTAssertEqual(controller.commandHandler.performCommand(.focusNavigation(action)), .executed)
+            if let refresh = controller.layoutRefreshController.layoutState.pendingRefresh {
+                for postLayout in refresh.postLayoutActions {
+                    postLayout.runIfCurrent(using: controller.workspaceManager)
+                }
+            }
+        }
+        // The recorder stands in for the OS, so confirm the focus the way the OS would.
+        if let focused = fixture.recorder.tokens.last, let active = controller.activeWorkspace()?.id {
+            let manager = controller.workspaceManager
+            manager.confirmManagedFocus(
+                focused,
+                in: active,
+                activateWorkspaceOnMonitor: false,
+                requestId: manager.focusSessionSnapshot.pendingManagedFocus.requestId
+            )
+            XCTAssertEqual(controller.focusedManagedTokenForCommand(), focused)
+        }
+    }
+
+    private func addFloating(
+        _ token: WindowToken,
+        to workspace: WorkspaceDescriptor.ID,
+        in fixture: Fixture
+    ) -> WindowToken {
+        _ = fixture.controller.workspaceManager.addWindow(
+            WindowAdmissionTestSupport.axRef(for: token),
+            pid: token.pid,
+            windowId: token.windowId,
+            to: workspace,
+            mode: .floating
+        )
+        return token
     }
 
     private func makeNextWorkspaceDwindle(_ fixture: Fixture) throws -> (left: WindowToken, right: WindowToken) {

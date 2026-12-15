@@ -51,10 +51,12 @@ extension CommandHandler {
     }
 
     private func focusWindowOrWorkspaceHorizontally(direction: Direction, controller: WMController) {
+        let navigation = controller.workspaceNavigationHandler
+        guard !navigation.focusAcrossFloatingWindows(isNext: direction == .right) else { return }
         switch currentLayoutType() {
         case .dwindle:
             if !controller.dwindleLayoutHandler.focusNeighbor(direction: direction) {
-                controller.workspaceNavigationHandler.switchToAdjacentOccupiedWorkspace(isNext: direction == .right)
+                navigation.focusFloatingOrAdjacentWorkspace(isNext: direction == .right)
             }
         case .niri,
              .defaultLayout:
