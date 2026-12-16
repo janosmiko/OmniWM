@@ -159,6 +159,9 @@ extension SizingAction {
              .cycleSizeBackward,
              .balanceSizes,
              .setVisibleContainers,
+             .resizeContainerPrimarySpan,
+             .resizeWindowPrimarySpan,
+             .resizeWindowSecondarySpan,
              .undo,
              .redo:
             .shared
@@ -169,9 +172,6 @@ extension SizingAction {
              .toggleContainerFullPrimarySpan,
              .expandContainerToAvailablePrimarySpan,
              .resetWindowSecondarySpan,
-             .resizeContainerPrimarySpan,
-             .resizeWindowPrimarySpan,
-             .resizeWindowSecondarySpan,
              .setContainerPrimarySpan,
              .setWindowPrimarySpan,
              .setWindowSecondarySpan:

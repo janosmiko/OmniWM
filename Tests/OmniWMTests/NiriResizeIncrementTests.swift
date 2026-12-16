@@ -153,7 +153,7 @@ final class NiriResizeIncrementTests: XCTestCase {
         }
     }
 
-    func testConfiguredAndLiteralSizingCommandsRejectDwindle() throws {
+    func testConfiguredSizingCommandsFallBackToDwindleAndLiteralOnesRejectIt() throws {
         let fixture = try makeFixture()
         defer { fixture.controller.layoutRefreshController.resetState() }
         fixture.controller.settings.workspaces.configurations = [
@@ -165,8 +165,8 @@ final class NiriResizeIncrementTests: XCTestCase {
             .resizeWindowSecondarySpan(grow: true), .resizeWindowSecondarySpan(grow: false)
         ]
         for action in actions {
-            XCTAssertEqual(HotkeyCommand.sizing(action).layoutCompatibility, .niri)
-            XCTAssertEqual(fixture.controller.commandHandler.performCommand(.sizing(action)), .ignoredLayoutMismatch)
+            XCTAssertEqual(HotkeyCommand.sizing(action).layoutCompatibility, .shared)
+            XCTAssertEqual(fixture.controller.commandHandler.performCommand(.sizing(action)), .noChange)
         }
         let router = IPCCommandRouter(controller: fixture.controller, sessionToken: "resize-test")
         for amount in [-10.0, 5.0, 10.0] {

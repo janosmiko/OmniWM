@@ -276,14 +276,17 @@ extension CommandHandler {
         case .resetWindowSecondarySpan:
             controller.niriLayoutHandler.resetWindowSecondarySpan()
         case let .resizeContainerPrimarySpan(grow):
+            if let result = dwindleResize(.horizontal, grow: grow, controller: controller) { return result }
             controller.niriLayoutHandler.setContainerPrimarySpan(
                 niriResizeChange(grow: grow, controller: controller)
             )
         case let .resizeWindowPrimarySpan(grow):
+            if let result = dwindleResize(.horizontal, grow: grow, controller: controller) { return result }
             controller.niriLayoutHandler.setWindowPrimarySpan(
                 niriResizeChange(grow: grow, controller: controller)
             )
         case let .resizeWindowSecondarySpan(grow):
+            if let result = dwindleResize(.vertical, grow: grow, controller: controller) { return result }
             controller.niriLayoutHandler.setWindowSecondarySpan(
                 niriResizeChange(grow: grow, controller: controller)
             )
@@ -313,6 +316,17 @@ extension CommandHandler {
         } else {
             niri.stepLayoutHistory(undo ? .undo : .redo, in: workspaceId)
         }
+    }
+
+    private func dwindleResize(
+        _ orientation: DwindleOrientation,
+        grow: Bool,
+        controller: WMController
+    ) -> ExternalCommandResult? {
+        guard let workspaceId = controller.activeWorkspace()?.id,
+              controller.workspaceManager.activeLayoutKind(for: workspaceId) == .dwindle
+        else { return nil }
+        return perform(.resizeAlongAxis(orientation, grow), controller: controller)
     }
 
     private func niriResizeChange(grow: Bool, controller: WMController) -> NiriSizeChange {

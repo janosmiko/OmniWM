@@ -19,7 +19,7 @@ final class NiriSizingCommandContractTests: XCTestCase {
             ActionCatalog.spec(for: .sizing(.resizeContainerPrimarySpan(grow: true)))
         )
         XCTAssertEqual(primary.id, "resizeContainerPrimarySpan.grow")
-        XCTAssertEqual(primary.layoutCompatibility, .niri)
+        XCTAssertEqual(primary.layoutCompatibility, .shared)
         XCTAssertNil(primary.ipcCommandName)
 
         let secondary = try XCTUnwrap(ActionCatalog.spec(for: .sizing(.resetWindowSecondarySpan)))

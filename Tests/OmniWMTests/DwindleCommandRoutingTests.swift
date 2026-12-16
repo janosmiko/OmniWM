@@ -382,6 +382,44 @@ final class DwindleCommandRoutingTests: XCTestCase {
         XCTAssertEqual(root.splitRatio ?? 0, 1.0)
     }
 
+    func testNiriSpanResizeHotkeysResizeDwindleSplits() throws {
+        let fixture = try makeFixture(groupedSource: false, includeTargetCandidate: false)
+        let secondToken = addWindow(
+            pid: 31_107,
+            windowId: 31_207,
+            to: fixture.sourceWorkspaceId,
+            controller: fixture.controller
+        )
+        fixture.controller.workspaceManager.withEngineMutationScope(in: fixture.sourceWorkspaceId) {
+            _ = fixture.engine.addWindow(
+                token: secondToken,
+                to: fixture.sourceWorkspaceId,
+                activeWindowFrame: nil
+            )
+            _ = fixture.engine.calculateLayout(
+                for: fixture.sourceWorkspaceId,
+                screen: fixture.sourceMonitor.visibleFrame
+            )
+            _ = fixture.engine.activateWindowOutcome(
+                fixture.firstToken,
+                in: fixture.sourceWorkspaceId
+            )
+        }
+        let blocker = try blockLayoutRefresh(fixture)
+        defer { unblockLayoutRefresh(fixture.controller, blocker: blocker) }
+        let handler = fixture.controller.commandHandler
+        let root = try XCTUnwrap(fixture.engine.root(for: fixture.sourceWorkspaceId))
+
+        XCTAssertEqual(handler.performCommand(.sizing(.resizeContainerPrimarySpan(grow: true))), .executed)
+        XCTAssertEqual(root.splitRatio ?? 0, 1.1)
+
+        XCTAssertEqual(handler.performCommand(.sizing(.resizeWindowPrimarySpan(grow: false))), .executed)
+        XCTAssertEqual(root.splitRatio ?? 0, 1.0)
+
+        XCTAssertEqual(handler.performCommand(.sizing(.resizeWindowSecondarySpan(grow: true))), .noChange)
+        XCTAssertEqual(root.splitRatio ?? 0, 1.0)
+    }
+
     func testExplicitConsumeOrExpelCommandsRejectDwindleLayout() throws {
         let fixture = try makeFixture(groupedSource: false, includeTargetCandidate: false)
 
