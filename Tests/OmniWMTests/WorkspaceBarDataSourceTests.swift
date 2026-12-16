@@ -81,6 +81,26 @@ final class WorkspaceBarDataSourceTests: XCTestCase {
         XCTAssertEqual(fixture.workspaceManager.entry(for: windows.excludedFloating)?.mode, .floating)
     }
 
+    func testDwindleTiledWindowsFollowLayoutTreeOrder() throws {
+        let fixture = try makeFixture()
+        fixture.settings.workspaces.configurations = [WorkspaceConfiguration(name: "1", layoutType: .dwindle)]
+        fixture.workspaceManager.applySettings()
+        let engine = DwindleLayoutEngine()
+        fixture.workspaceManager.dwindleEngine = engine
+        let tokens = (0 ..< 3).map { offset in
+            addWindow(pid: 44_001 + Int32(offset), windowId: 44_101 + offset, bundleId: nil, mode: .tiling, to: fixture)
+        }
+        fixture.workspaceManager.withEngineMutationScope(in: fixture.workspaceId) {
+            _ = engine.syncWindows(tokens.reversed(), in: fixture.workspaceId, focusedToken: nil)
+        }
+        let treeOrder = try XCTUnwrap(engine.root(for: fixture.workspaceId)).collectAllWindows()
+        XCTAssertNotEqual(treeOrder, tokens)
+
+        let item = try XCTUnwrap(project(fixture, excludedBundleIDs: []).items.first { $0.id == fixture.workspaceId })
+
+        XCTAssertEqual(item.tiledWindows.map(\.id), treeOrder)
+    }
+
     func testBundlelessManagedEntryFailsOpen() throws {
         let fixture = try makeFixture()
         let token = addWindow(

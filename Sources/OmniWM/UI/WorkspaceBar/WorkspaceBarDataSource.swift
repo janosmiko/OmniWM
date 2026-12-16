@@ -137,6 +137,8 @@ struct WorkspaceBarDataSource {
                     )
                 }
             }
+        } else if let treeOrdered = dwindleOrderedIndices(snapshot.tiled, in: entries, workspaceId: workspaceId) {
+            tiled = treeOrdered
         } else {
             tiled = WorkspaceEntryOrdering.orderedIndices(snapshot.tiled, in: entries, topology: topology)
         }
@@ -152,6 +154,23 @@ struct WorkspaceBarDataSource {
             )
         }
         return (items(tiled, columns: columns), items(floating))
+    }
+
+    private func dwindleOrderedIndices(
+        _ indices: [Int],
+        in entries: [WindowState],
+        workspaceId: WorkspaceDescriptor.ID
+    ) -> [Int]? {
+        guard workspaceManager.activeLayoutKind(for: workspaceId) == .dwindle,
+              let root = workspaceManager.dwindleEngine?.root(for: workspaceId)
+        else { return nil }
+        var rank: [WindowToken: Int] = [:]
+        for (position, token) in root.collectAllWindows().enumerated() where rank[token] == nil {
+            rank[token] = position
+        }
+        return indices.sorted {
+            (rank[entries[$0].token] ?? .max, $0) < (rank[entries[$1].token] ?? .max, $1)
+        }
     }
 
     private func workspaceSnapshot(
