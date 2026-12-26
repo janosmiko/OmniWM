@@ -39,6 +39,14 @@ extension ShellNotificationAccessibility.Session {
         return try waitForOpenedHistory()
     }
 
+    // Notification Center opens before it fills its list, and an unfilled list reads as notFound.
+    func waitForItems() throws {
+        let limit = ProcessInfo.processInfo.systemUptime + 1
+        try waitUntil {
+            try !snapshot().items.isEmpty || ProcessInfo.processInfo.systemUptime >= limit ? () : nil
+        }
+    }
+
     func closeHistory() throws {
         guard #available(macOS 27.2, *) else {
             try pressClock(opening: false)

@@ -140,9 +140,9 @@ extension ShellNotificationAccessibility {
                 enter("observe")
                 try observe()
                 enter("history")
-                let history = try retryAX { try snapshot(includeItems: false).history }
-                if !history {
+                if try !retryAX({ try snapshot(includeItems: false).history }) {
                     openedWindow = try openHistory()
+                    try waitForItems()
                 }
                 return nil
             } catch let error as ActionFailure {
