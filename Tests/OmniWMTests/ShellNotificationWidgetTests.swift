@@ -57,6 +57,38 @@ final class ShellNotificationWidgetTests: XCTestCase {
         }
     }
 
+    private func trigger(_ name: String, in widget: ShellRenderedWidget) -> [String] {
+        var writer = ShellValueWriter()
+        write(["name": name], into: &writer)
+        var error = [CChar](repeating: 0, count: 256)
+        XCTAssertEqual(writer.bytes.withUnsafeBufferPointer {
+            omni_instance_trigger(widget.instance, $0.baseAddress, $0.count, 25_000_000, &error, error.count)
+        }, OMNI_OK)
+        defer { omni_instance_clear_messages(widget.instance) }
+        return (0 ..< omni_instance_message_count(widget.instance, OMNI_MESSAGE_REQUEST)).map { index in
+            var length = 0
+            guard let message = omni_instance_message(widget.instance, OMNI_MESSAGE_REQUEST, index, &length)
+            else { return "" }
+            return String(decoding: UnsafeRawBufferPointer(start: message, count: length), as: UTF8.self)
+        }
+    }
+
+    func testDismissAllTriggerFollowsTheClearAllButton() throws {
+        let widget = try ShellRenderedWidget("notifications")
+        XCTAssertEqual(trigger("dismiss-all", in: widget), [])
+        set(widget, state: "empty")
+        XCTAssertEqual(trigger("dismiss-all", in: widget), [])
+        set(widget, state: "ready", items: [item()])
+        XCTAssertEqual(trigger("dismiss-all", in: widget), ["notifications dismiss-all"])
+        XCTAssertEqual(trigger("other", in: widget), [])
+        set(widget, state: "ready", items: [item()], dismissAll: [
+            "active": true, "completed": 0, "total": 1, "failed": 0, "state": "pending"
+        ])
+        XCTAssertEqual(trigger("dismiss-all", in: widget), [])
+        set(widget, state: "incomplete", items: [item()], complete: false)
+        XCTAssertEqual(trigger("dismiss-all", in: widget), [])
+    }
+
     private func item(_ id: String = "fixture", body: String = "Fixture body") -> [String: Any] {
         let binary = Data("DO-NOT-DISPLAY-BINARY".utf8)
         return [

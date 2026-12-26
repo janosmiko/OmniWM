@@ -37,6 +37,14 @@ local function allSourcesSupported(value)
     return true
 end
 
+local function isBusy(value)
+    return value and ((value.action and value.action.state == "pending") or (value.dismissAll and value.dismissAll.active))
+end
+
+local function canClearAll(value)
+    return canDismiss(value) and allSourcesSupported(value) and #visibleItems(value) > 0 and not isBusy(value)
+end
+
 local function sourceStatus(value)
     if not allSourcesSupported(value) then
         if not value.metadataComplete then
@@ -251,7 +259,7 @@ local function notification(ctx, item)
     local id = string.lower(item.id)
     local value = ctx.data.notifications
     local action = value.action
-    local busy = (action and action.state == "pending") or (value.dismissAll and value.dismissAll.active)
+    local busy = isBusy(value)
     local rows = { key = item.id, w = width, gap = 5, pad = 8, center = false,
         onClick = if item.actionsSupported then "notifications open " .. item.bundle else nil }
     local app = nil
@@ -393,19 +401,22 @@ function render(ctx)
     return bar
 end
 
+function trigger(ctx, event)
+    if event.name == "dismiss-all" and canClearAll(ctx.data.notifications) then
+        omniwm.run("notifications dismiss-all")
+    end
+end
+
 function popout(ctx)
     local value = ctx.data.notifications
     syncReplies(ctx, value)
     local items = visibleItems(value)
-    local busy = value and ((value.action and value.action.state == "pending") or (value.dismissAll and value.dismissAll.active))
     local pages = math.max(1, math.ceil(#items / PAGE))
     local page = math.clamp(ctx.state.page or 1, 1, pages)
     local rows = { w = WIDTH, h = 520, pad = 12, gap = 10, center = false, scroll = true,
         ui.row{ w = WIDTH - 24, gap = 5,
             presentation.text{ text = "Notifications", style = "bold", grow = 1 },
-            button("Clear All",
-                if canDismiss(value) and allSourcesSupported(value) and #items > 0 and not busy
-                    then "notifications dismiss-all" else nil),
+            button("Clear All", if canClearAll(value) then "notifications dismiss-all" else nil),
             button("Settings", "notifications settings") } }
     local issue = status(value)
     if issue then
