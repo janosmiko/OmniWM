@@ -96,7 +96,8 @@ struct ShellDesktopBarInspector: View {
             ) {
                 ForEach(WorkspaceBarWindowLevel.allCases) { Text($0.displayName).tag($0) }
             }
-            DisclosureGroup("Advanced Positioning") {
+            .help(WorkspaceBarWindowLevel.overMenuBarHelp)
+            SettingsDisclosure("Advanced Positioning") {
                 offset("X Offset", key: "xOffset", value: style?.settings.xOffset ?? bar.xOffset)
                     .help("Horizontal offset (negative = left, positive = right)")
                 offset("Y Offset", key: "yOffset", value: style?.settings.yOffset ?? bar.yOffset)

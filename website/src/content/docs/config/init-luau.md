@@ -50,7 +50,7 @@ Shortcuts, commands, event listeners, rules and placement policies are declared 
 
 | Call | What it does |
 | --- | --- |
-| `omniwm.keymap.set(chord, action, opts?)` | Binds a shortcut, such as `"Control+Option+K"`, to an action. `opts.modeKey` also binds a key for Prefix and Window mode. With `opts.mode`, the chord is a key inside a [key mode](#key-modes) instead. Use `opts.repeatWhileHeld = true` to [repeat](#repeat-while-held) a mode key or sided shortcut. Set `opts.onRelease = true` to [run on release](#run-on-release). |
+| `omniwm.keymap.set(chord, action, opts?)` | Binds a shortcut, such as `"Control+Option+K"`, to an action. `opts.modeKey` also binds a key for Prefix and Window mode. With `opts.mode`, the chord is a key inside a [key mode](#key-modes) instead. Use `opts.repeatWhileHeld = true` to [repeat](#repeat-while-held) a mode key or sided shortcut. Set `opts.onRelease = true` to [run on release](#run-on-release). `opts.label` names the shortcut in the key mode indicator and Settings' Script Shortcuts list; without it, a function shows as Script Function. |
 | `omniwm.keymap.mode(name, opts?)` | Declares a [key mode](#key-modes) and returns the action that enters it. Set `opts.oneShot = true` for a [one-shot mode](#one-shot-modes). |
 | `omniwm.keymap.set(chord, function(ctx) … end, opts?)` | Runs a function instead. `opts` can also hold `reads`. |
 | `omniwm.command(name, function(ctx) … end, opts?)` | Adds a command to the command palette. Set `opts.fromWidgets = true` to let [OmniShell buttons](#commands-from-widgets) run it. |
@@ -75,7 +75,7 @@ OmniShell widgets have their own `omniwm.run` and `omniwm.open`, which mean some
 
 ## Built-in commands
 
-Use the first word of an [`omniwmctl` command](/reference/cli/commands/) as the camelCase member of `omniwm.cmd`. Pass workspace numbers, column and window indices, and slots as positive safe integers (at most 2⁵³ − 1) or their existing strings. Keep literal words and sizes as strings. For example, `switch-workspace slot 2` becomes `omniwm.cmd.switchWorkspace("slot", 2)`. The generated `omniwm-config.d.luau` definition lists the members and their accepted arguments. [Your first shortcut](#your-first-shortcut) binds one to a key.
+Use the first word of an [`omniwmctl` command](/reference/cli/commands/) as the camelCase member of `omniwm.cmd`. Pass workspace numbers, column and window indices, and slots as positive safe integers (at most 2⁵³ − 1) or their existing strings. Pass the inactive-dimming strength as a number from `0` to `1`. Keep literal words and sizes as strings. For example, `switch-workspace slot 2` becomes `omniwm.cmd.switchWorkspace("slot", 2)`. The generated `omniwm-config.d.luau` definition lists the members and their accepted arguments. [Your first shortcut](#your-first-shortcut) binds one to a key.
 
 ## Commands from widgets
 
@@ -183,6 +183,7 @@ A callback sees a snapshot of the lists it declares. Shortcuts and palette comma
 | `rules` | Saved window rules in Settings order, with validation results |
 | `workspaceBar` | The workspace bar's displays, workspaces, scratchpads and app pills: one record |
 | `shell` | The published OmniShell report |
+| `inactiveDimming` | [Dim Inactive Windows](/features/dim-inactive-windows/): `enabled`, `direction` (`"dark"` or `"light"`) and `strength` (`0` to `1`): one record |
 | `placement` | Where the focused window sits: one record, not a list |
 | `focusTarget` | The window the callback's workspace focuses: one record |
 | `dwindle` | The callback's workspace's Dwindle tree: one record |
@@ -441,7 +442,7 @@ Hand-edited rules and one shortcut per action live in `settings.luau` and the Se
 
 `omniwm.rule { … }` takes the same fields as [`appRules`](/config/settings-reference/#apprules) in `settings.luau`.
 - **Matchers:** `bundleId`, `appNameSubstring`, `titleSubstring`, `titleRegex`, `axRole` and `axSubrole`.
-- **Effects:** `layout` (`"auto"`, `"tile"` or `"float"`), `assignToWorkspace`, `assignToWorkspaceForAllWindows`, `initialContainerPrimarySpan`, `minWidth`, `minHeight`, `scratchpad` and `passThrough`.
+- **Effects:** `layout` (`"auto"`, `"tile"` or `"float"`), `assignToWorkspace`, `assignToWorkspaceForAllWindows`, `initialContainerPrimarySpan`, `minWidth`, `minHeight`, `borderPlacement` (`"above"` or `"below"`), `exemptFromInactiveDimming`, `scratchpad` and `passThrough`.
 - **`id`:** optional, but it must not repeat an ID from Settings.
 
 A title rule is checked again when a window's title changes.
@@ -642,6 +643,28 @@ omniwm.command("Focus left", function()
     omniwm.dispatch(omniwm.cmd.focus("left"))
 end, { fromWidgets = true })
 ```
+
+**Align the focused column.** Press Control + Option + Shift + A to align left or Control + Option + Shift + D to align right and make room for a neighboring column when it fits. Control + Option + Shift + C centers the column. Each shortcut changes the viewport once and leaves **Center Focused Column** unchanged, including when it is set to **Always**. Use `omniwm.cmd.alignColumn("center")` in place of `omniwm.cmd.centerColumn()`. Saved shortcuts with the `centerColumn` id load as `alignColumn.center`.
+
+```lua
+local wm = omniwm
+wm.keymap.set("Control+Option+Shift+A", wm.cmd.alignColumn("left"))
+wm.keymap.set("Control+Option+Shift+D", wm.cmd.alignColumn("right"))
+wm.keymap.set("Control+Option+Shift+C", wm.cmd.alignColumn("center"))
+```
+
+**Keep two columns side by side.** If you normally use **Always**, use these bindings in place of the ones above. Control + Option + Shift + A switches to **On Overflow** and aligns the focused column left. You can then move focus between it and its right neighbor while both fit, including gaps and edge peeks. Control + Option + Shift + C restores **Always**.
+
+```lua
+local wm = omniwm
+wm.keymap.set("Control+Option+Shift+A", function()
+    wm.dispatch(wm.cmd.setCenterFocusedColumn("on-overflow"))
+    wm.dispatch(wm.cmd.alignColumn("left"))
+end)
+wm.keymap.set("Control+Option+Shift+C", wm.cmd.setCenterFocusedColumn("always"))
+```
+
+`setCenterFocusedColumn` accepts `"never"`, `"always"`, or `"on-overflow"`. It changes the global setting even outside Niri. The choice survives restarts. A display with its own **Center Focused Column** override keeps that value.
 
 **Start a two-second reminder.** Run **Remind me after a pause** from the command palette to get a notice in two seconds. Run it again before the notice appears to restart the wait.
 

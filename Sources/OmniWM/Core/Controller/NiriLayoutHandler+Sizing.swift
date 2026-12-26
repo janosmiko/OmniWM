@@ -7,12 +7,21 @@ import QuartzCore
 
 extension NiriLayoutHandler {
     func toggleFullscreen() {
-        performWindowSizing(on: .focused, focusesWindowAfterLayout: true) { engine, windowNode, context, state in
-            engine.toggleFullscreen(windowNode, motion: context.motion, state: &state)
-            if windowNode.sizingMode == .normal {
-                engine.recoverSettledCoverage(context: context, state: &state)
+        let toggled = performWindowSizing(
+            on: .focused,
+            focusesWindowAfterLayout: true
+        ) { engine, windowNode, context, state in
+            let restoredViewport = engine.toggleFullscreen(windowNode, context: context, state: &state)
+            if windowNode.sizingMode == .normal, !restoredViewport {
+                engine.recoverSettledCoverage(
+                    context: context, state: &state,
+                    readySharedEdgeTokens: readySharedEdgeTokens(in: context.workspaceId)
+                )
             }
             return .fullscreenToggled(token: windowNode.token)
+        }
+        if toggled {
+            controller?.publishManagedFullscreenChange()
         }
     }
 
@@ -25,7 +34,10 @@ extension NiriLayoutHandler {
         performWindowSizing(on: .focused) { engine, windowNode, context, state in
             guard let column = engine.findColumn(containing: windowNode, in: context.workspaceId) else { return nil }
             fittingVisibleColumns(around: column, engine: engine, context: context, state: &state) { state in
-                engine.cycleColumnSpanAroundCentre(column, forwards: forward, context: context, state: &state)
+                engine.cycleColumnSpanAroundCentre(
+                    column, forwards: forward, context: context, state: &state,
+                    readySharedEdgeTokens: readySharedEdgeTokens(in: context.workspaceId)
+                )
             }
             return .containerPrimarySpanChanged
         }
@@ -41,7 +53,8 @@ extension NiriLayoutHandler {
                     forwards: forward,
                     context: context,
                     state: &state,
-                    fillsScreen: controller?.settings.niri.fillScreenOnResize ?? false
+                    fillsScreen: controller?.settings.niri.fillScreenOnResize ?? false,
+                    readySharedEdgeTokens: readySharedEdgeTokens(in: context.workspaceId)
                 )
             }
             return .containerPrimarySpanChanged
@@ -57,7 +70,10 @@ extension NiriLayoutHandler {
                 context: context,
                 state: &state
             ) { state in
-                engine.toggleWindowPrimarySpan(windowNode, forwards: forward, context: context, state: &state)
+                engine.toggleWindowPrimarySpan(
+                    windowNode, forwards: forward, context: context, state: &state,
+                    readySharedEdgeTokens: readySharedEdgeTokens(in: context.workspaceId)
+                )
             }
             return .windowSizeChanged(token: windowNode.token)
         }
@@ -227,33 +243,9 @@ extension NiriLayoutHandler {
         _ resize: (inout ViewportState) -> Void
     ) {
         guard engine.shrinkToFit, let column = column() else { return resize(&state) }
-        var onScreen = engine.onScreenProjectedColumns(
-            in: context.workspaceId, state: state, geometry: context.sizingGeometry
-        )
+        let onScreen = engine.visibleColumnsForShrinkToFit(around: column, context: context, state: state)
         resize(&state)
-        guard !onScreen.isEmpty else { return }
-        Self.keepVisibleContainersRun(
-            in: &onScreen,
-            around: column,
-            visibleCount: engine.effectiveVisibleContainerCount(in: context.workspaceId)
-        )
         engine.shrinkVisibleColumnsToFit(around: column, onScreen: onScreen, context: context, state: &state)
-    }
-
-    private nonisolated static func keepVisibleContainersRun(
-        in onScreen: inout [NiriProjectedColumn],
-        around column: NiriContainer,
-        visibleCount: Int
-    ) {
-        guard onScreen.count > visibleCount, visibleCount > 0 else { return }
-        var index = 0
-        while index < onScreen.count, onScreen[index].column !== column {
-            index += 1
-        }
-        guard index < onScreen.count else { return }
-        let start = min(max(0, index - visibleCount + 1), onScreen.count - visibleCount)
-        onScreen.removeSubrange((start + visibleCount)...)
-        onScreen.removeSubrange(..<start)
     }
 
     @discardableResult
@@ -278,7 +270,10 @@ extension NiriLayoutHandler {
         performWindowSizing(on: target) { engine, windowNode, context, state in
             guard let column = engine.findColumn(containing: windowNode, in: context.workspaceId) else { return nil }
             let scrolling = controller?.workspaceManager.animationDriver.hasGesture(in: context.workspaceId) == true
-            engine.toggleContainerFullPrimarySpan(column, context: context, state: &state, restoresViewport: !scrolling)
+            engine.toggleContainerFullPrimarySpan(
+                column, context: context, state: &state, restoresViewport: !scrolling,
+                readySharedEdgeTokens: readySharedEdgeTokens(in: context.workspaceId)
+            )
             return .containerPrimarySpanChanged
         }
     }
@@ -286,7 +281,10 @@ extension NiriLayoutHandler {
     func expandContainerToAvailablePrimarySpan() {
         performWindowSizing(on: .focused) { engine, windowNode, context, state in
             guard let column = engine.findColumn(containing: windowNode, in: context.workspaceId) else { return nil }
-            engine.expandContainerToAvailablePrimarySpan(column, context: context, state: &state)
+            engine.expandContainerToAvailablePrimarySpan(
+                column, context: context, state: &state,
+                readySharedEdgeTokens: readySharedEdgeTokens(in: context.workspaceId)
+            )
             return .containerPrimarySpanChanged
         }
     }
@@ -299,22 +297,28 @@ extension NiriLayoutHandler {
         }
     }
 
-    func centerColumn() {
-        withNiriWorkspaceContext { engine, wsId, motion, state, _, workingFrame, gaps, orientation in
-            guard engine.centerColumn(
-                context: .init(
-                    workspaceId: wsId,
-                    motion: motion,
-                    workingFrame: workingFrame,
-                    gaps: gaps,
-                    orientation: orientation
-                ),
-                state: &state
-            ) else { return }
+    @discardableResult
+    func alignColumn(_ alignment: ColumnAlignment) -> Bool {
+        guard let controller, let engine = controller.niriEngine, let workspaceId = controller.activeWorkspace()?.id,
+              let monitor = controller.workspaceManager.monitor(for: workspaceId)
+        else { return false }
+        let geometry = controller.niriInteractionGeometry(for: monitor)
+        let context = NiriInteractionContext(
+            workspaceId: workspaceId, motion: controller.motionPolicy.snapshot(),
+            workingFrame: geometry.workingFrame, gaps: geometry.innerGap,
+            orientation: resolvedOrientation(for: workspaceId, monitor: monitor, engine: engine)
+        )
+        return controller.workspaceManager.withNiriViewportState(
+            for: workspaceId, committingIf: { $0 },
+            { state in
+                _ = engine.reconcileProjectedSelection(state: &state, in: workspaceId)
+                guard engine.alignColumn(alignment, context: context, state: &state) else { return false }
 
-            requestLayoutCommandRelayout(in: wsId)
-            startScrollAnimationIfNeeded(for: wsId, state: state, engine: engine)
-        }
+                requestLayoutCommandRelayout(in: workspaceId)
+                startScrollAnimationIfNeeded(for: workspaceId, state: state, engine: engine)
+                return true
+            }
+        )
     }
 
     func centerVisibleColumns() {
@@ -345,7 +349,8 @@ extension NiriLayoutHandler {
                     change: change,
                     context: context,
                     state: &state,
-                    fillsScreen: controller?.settings.niri.fillScreenOnResize ?? false
+                    fillsScreen: controller?.settings.niri.fillScreenOnResize ?? false,
+                    readySharedEdgeTokens: readySharedEdgeTokens(in: context.workspaceId)
                 )
             }
             return .containerPrimarySpanChanged
@@ -366,7 +371,8 @@ extension NiriLayoutHandler {
                     change: change,
                     context: context,
                     state: &state,
-                    fillsScreen: controller?.settings.niri.fillScreenOnResize ?? false
+                    fillsScreen: controller?.settings.niri.fillScreenOnResize ?? false,
+                    readySharedEdgeTokens: readySharedEdgeTokens(in: context.workspaceId)
                 )
             }
             return .windowSizeChanged(token: windowNode.token)
@@ -407,7 +413,8 @@ extension NiriLayoutHandler {
                     gaps: gaps,
                     orientation: orientation
                 ),
-                state: &state
+                state: &state,
+                readySharedEdgeTokens: readySharedEdgeTokens(in: wsId)
             )
             engine.requestAutoFit(in: wsId)
             recordLayoutOperation(.sizesBalanced, in: wsId)
@@ -443,7 +450,8 @@ extension NiriLayoutHandler {
                         gaps: gaps,
                         orientation: orientation
                     ),
-                    state: &state
+                    state: &state,
+                    readySharedEdgeTokens: readySharedEdgeTokens(in: wsId)
                 )
                 changed.insert(wsId)
                 recordLayoutOperation(.sizesBalanced, in: wsId)

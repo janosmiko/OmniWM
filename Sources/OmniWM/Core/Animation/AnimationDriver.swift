@@ -10,11 +10,16 @@ final class AnimationDriver {
 
     private var motions: [WorkspaceDescriptor.ID: ViewportMotion] = [:]
     private var nextGestureSessionID: UInt64 = 1
-    private static let gestureLivenessInterval: TimeInterval = 1
+    static let gestureLivenessInterval: TimeInterval = 1
     var gestureLivenessNow: @MainActor () -> TimeInterval = { CACurrentMediaTime() }
 
     func hasMotion(in workspaceId: WorkspaceDescriptor.ID) -> Bool {
         motions[workspaceId] != nil
+    }
+
+    func navigationSpring(in workspaceId: WorkspaceDescriptor.ID) -> SpringAnimation.Navigation {
+        if case let .spring(spring) = motions[workspaceId] { return spring.navigation }
+        return .none
     }
 
     func hasGesture(in workspaceId: WorkspaceDescriptor.ID) -> Bool {
@@ -43,6 +48,11 @@ final class AnimationDriver {
     func trackpadGestureActive(in workspaceId: WorkspaceDescriptor.ID) -> Bool {
         if case let .gesture(gesture) = motions[workspaceId] { return gesture.isTrackpad }
         return false
+    }
+
+    func deferTrackpadLayout(in workspaceId: WorkspaceDescriptor.ID, sessionID: GestureSessionID) {
+        guard case let .gesture(gesture) = motions[workspaceId], gesture.sessionID == sessionID else { return }
+        gesture.needsLayout = true
     }
 
     func liveViewOffset(
@@ -93,28 +103,39 @@ final class AnimationDriver {
         storeOffset: CGFloat,
         at time: TimeInterval = CACurrentMediaTime()
     ) -> CGFloat {
+        plannedRenderSample(in: workspaceId, localState: localState, storeOffset: storeOffset, at: time).offset
+    }
+
+    func plannedRenderSample(
+        in workspaceId: WorkspaceDescriptor.ID,
+        localState: ViewportState,
+        storeOffset: CGFloat,
+        at time: TimeInterval
+    ) -> (offset: CGFloat, time: TimeInterval) {
         let transition = localState.offsetTransition
         switch transition.kind {
         case .spring,
+             .navigationSpring,
              .deceleration,
              .edgeScroll:
             let base = liveViewOffset(in: workspaceId, semanticOffset: storeOffset, at: time) ?? storeOffset
-            return base + transition.rebaseDelta
+            return (base + transition.rebaseDelta, time)
         case .jump:
-            return localState.viewOffset
+            return (localState.viewOffset, time)
         case nil:
             switch motions[workspaceId] {
-            case .gesture:
-                return liveViewOffset(in: workspaceId, semanticOffset: localState.viewOffset, at: time)
-                    ?? localState.viewOffset
+            case let .gesture(gesture):
+                return (localState.viewOffset + CGFloat(gesture.relativeOffset), time)
             case let .spring(animation):
-                return CGFloat(animation.value(at: time)) + transition.rebaseDelta
+                let sampleTime = max(time, animation.latestTickTime)
+                return (CGFloat(animation.value(at: sampleTime)) + transition.rebaseDelta, sampleTime)
             case let .deceleration(animation):
-                return CGFloat(animation.value(at: time)) + transition.rebaseDelta
+                let sampleTime = max(time, animation.latestTickTime)
+                return (CGFloat(animation.value(at: sampleTime)) + transition.rebaseDelta, sampleTime)
             case let .edgeScroll(animation):
-                return CGFloat(animation.value(at: time)) + transition.rebaseDelta
+                return (CGFloat(animation.value(at: time)) + transition.rebaseDelta, time)
             case nil:
-                return localState.viewOffset
+                return (localState.viewOffset, time)
             }
         }
     }
@@ -146,20 +167,19 @@ final class AnimationDriver {
         return gesture.sessionID
     }
 
+    @discardableResult
     func updateGesture(
-        in workspaceId: WorkspaceDescriptor.ID,
-        delta: Double,
-        timestamp: TimeInterval,
-        isTrackpad: Bool,
-        viewportWidth: Double
-    ) {
-        guard case let .gesture(gesture) = motions[workspaceId], gesture.isTrackpad == isTrackpad else { return }
+        in workspaceId: WorkspaceDescriptor.ID, delta: Double, timestamp: TimeInterval,
+        isTrackpad: Bool, viewportWidth: Double
+    ) -> Bool {
+        guard case let .gesture(gesture) = motions[workspaceId], gesture.isTrackpad == isTrackpad else { return false }
+        let previousOffset = gesture.relativeOffset
         gesture.update(
-            delta: delta,
-            timestamp: timestamp,
-            viewportWidth: viewportWidth,
-            livenessTimestamp: gestureLivenessNow()
+            delta: delta, timestamp: timestamp, viewportWidth: viewportWidth, livenessTimestamp: gestureLivenessNow()
         )
+        guard isTrackpad, gesture.relativeOffset != previousOffset else { return false }
+        gesture.needsLayout = false
+        return true
     }
 
     func sampleGestureEnd(
@@ -182,32 +202,45 @@ final class AnimationDriver {
         )
     }
 
+    typealias TrackpadLayout = (sessionID: GestureSessionID, needsLayout: Bool)
+
     func tickResult(in workspaceId: WorkspaceDescriptor.ID, at time: TimeInterval) -> TickResult {
+        var layout: TrackpadLayout?
+        return tickResult(in: workspaceId, at: time, trackpad: &layout)
+    }
+
+    func tickResult(
+        in workspaceId: WorkspaceDescriptor.ID, at time: TimeInterval, trackpad: inout TrackpadLayout?
+    ) -> TickResult {
+        trackpad = nil
         switch motions[workspaceId] {
         case let .gesture(gesture):
-            guard time.isFinite,
-                  time >= gesture.lastUpdateTime,
-                  time - gesture.lastUpdateTime < Self.gestureLivenessInterval
-            else {
-                let relativeOffset = gesture.relativeOffset
-                motions.removeValue(forKey: workspaceId)
-                return .expiredGesture(
-                    relativeOffset: relativeOffset,
-                    sessionID: gesture.sessionID
-                )
+            if gesture.isTrackpad {
+                trackpad = (gesture.sessionID, gesture.needsLayout)
+                if gesture.needsLayout { gesture.needsLayout = false }
             }
-            return .running
+            let lastUpdate = gesture.lastUpdateTime
+            let liveAge = 0 ..< Self.gestureLivenessInterval
+            if liveAge.contains(time - lastUpdate) { return .running }
+            if time.isFinite, time < lastUpdate, liveAge.contains(gestureLivenessNow() - lastUpdate) {
+                return .running
+            }
+            let relativeOffset = gesture.relativeOffset
+            motions.removeValue(forKey: workspaceId)
+            return .expiredGesture(relativeOffset: relativeOffset, sessionID: gesture.sessionID)
         case let .spring(animation):
             if animation.isComplete(at: time) {
                 motions.removeValue(forKey: workspaceId)
                 return .inactive
             }
+            animation.advanceTick(to: time)
             return .running
         case let .deceleration(animation):
             if animation.isComplete(at: time) {
                 motions.removeValue(forKey: workspaceId)
                 return .inactive
             }
+            animation.advanceTick(to: time)
             return .running
         case let .edgeScroll(animation):
             if animation.isComplete(at: time) {
@@ -244,6 +277,7 @@ extension AnimationDriver {
         let sessionID: GestureSessionID
         private(set) var normFactor: Double = 1.0
         private(set) var lastUpdateTime: TimeInterval
+        var needsLayout = false
 
         init(
             isTrackpad: Bool,
@@ -312,9 +346,7 @@ extension AnimationDriver {
         let relativeOffset: Double
         let relativeProjectedOffset: Double
     }
-}
 
-extension AnimationDriver {
     func hasUserMotion(in workspaceId: WorkspaceDescriptor.ID) -> Bool {
         switch motions[workspaceId] {
         case .gesture,
@@ -324,9 +356,7 @@ extension AnimationDriver {
              nil: false
         }
     }
-}
 
-extension AnimationDriver {
     func reconcileViewportCommit(
         workspaceId: WorkspaceDescriptor.ID,
         previous: ViewportState?,
@@ -334,12 +364,7 @@ extension AnimationDriver {
         transition: OffsetTransition,
         at time: TimeInterval = CACurrentMediaTime()
     ) {
-        recordViewportCommitTrace(
-            workspaceId: workspaceId,
-            previous: previous,
-            next: next,
-            transition: transition
-        )
+        recordViewportCommitTrace(workspaceId: workspaceId, previous: previous, next: next, transition: transition)
         let rebaseDelta = Double(transition.rebaseDelta)
         if rebaseDelta != 0 {
             rebaseMotion(in: workspaceId, by: rebaseDelta)
@@ -384,7 +409,18 @@ extension AnimationDriver {
         case .jump:
             motions.removeValue(forKey: workspaceId)
 
-        case let .spring(config):
+        case let .spring(config),
+             let .navigationSpring(config):
+            let navigation: SpringAnimation.Navigation
+            if case .navigationSpring = kind {
+                if case .spring = motions[workspaceId], (origin.from - next.viewOffset) * origin.velocity > 0 {
+                    navigation = .reversal
+                } else {
+                    navigation = .forward
+                }
+            } else {
+                navigation = .none
+            }
             motions[workspaceId] = .spring(
                 SpringAnimation(
                     from: origin.from,
@@ -392,7 +428,8 @@ extension AnimationDriver {
                     initialVelocity: origin.velocity,
                     startTime: time,
                     config: config,
-                    displayRefreshRate: next.displayRefreshRate
+                    displayRefreshRate: next.displayRefreshRate,
+                    navigation: navigation
                 )
             )
 
@@ -426,7 +463,8 @@ extension AnimationDriver {
         guard transition.kind != nil || transition.rebaseDelta != 0 else { return }
         let kind = switch transition.kind {
         case .jump: "jump"
-        case .spring: "spring"
+        case .spring,
+             .navigationSpring: "spring"
         case .deceleration: "decelerate"
         case .edgeScroll: "edge-scroll"
         case nil: "rebase"

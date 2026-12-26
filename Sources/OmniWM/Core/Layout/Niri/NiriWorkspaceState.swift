@@ -22,6 +22,12 @@ enum CenterFocusedColumn: String, CaseIterable, Codable, Identifiable {
     }
 }
 
+enum ColumnAlignment: String, CaseIterable {
+    case left
+    case center
+    case right
+}
+
 struct WorkingAreaContext {
     var workingFrame: CGRect
     var singleWindowFrame: CGRect
@@ -91,6 +97,7 @@ struct NiriRenderStyle {
     var tabIndicatorWidth: CGFloat
     var accordionPadding: CGFloat = 30
     var accordionAxis: AccordionAxis = .horizontal
+    var tabIndicatorEdge: TabRailPosition = .left
 
     static let `default` = NiriRenderStyle(
         tabIndicatorWidth: 0

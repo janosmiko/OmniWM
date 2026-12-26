@@ -163,9 +163,9 @@ final class NiriFillScreenStructureTests: XCTestCase {
         ))
         let moveLeft = { (fixture: inout Fixture) in
             fixture.engine.recordFilledColumns(context: self.context(fixture), state: fixture.state)
-            XCTAssertTrue(fixture.engine.consumeOrExpelWindow(
+            XCTAssertEqual(fixture.engine.consumeOrExpelWindow(
                 moved, direction: .left, context: self.context(fixture), state: &fixture.state
-            ))
+            ), .changed)
         }
 
         moveLeft(&fixture)
@@ -189,18 +189,18 @@ final class NiriFillScreenStructureTests: XCTestCase {
         }
         fixture.engine.recordFilledColumns(context: context(fixture), state: fixture.state)
         for window in windows.dropFirst() {
-            XCTAssertTrue(fixture.engine.consumeOrExpelWindow(
+            XCTAssertEqual(fixture.engine.consumeOrExpelWindow(
                 window, direction: .left, context: context(fixture), state: &fixture.state
-            ))
+            ), .changed)
         }
         XCTAssertTrue(fixture.engine.fillScreenAfterRemoval(context: context(fixture), state: &fixture.state))
         assertProportions(fixture, [1])
 
         fixture.engine.recordFilledColumns(context: context(fixture), state: fixture.state)
         for window in windows.dropFirst().reversed() {
-            XCTAssertTrue(fixture.engine.consumeOrExpelWindow(
+            XCTAssertEqual(fixture.engine.consumeOrExpelWindow(
                 window, direction: .right, context: context(fixture), state: &fixture.state
-            ))
+            ), .changed)
         }
         XCTAssertTrue(fillScreenAfterExpel(&fixture))
 
@@ -215,9 +215,9 @@ final class NiriFillScreenStructureTests: XCTestCase {
         ))
         fixture.engine.recordFilledColumns(context: context(fixture), state: fixture.state)
         for _ in 0 ..< 2 {
-            XCTAssertTrue(fixture.engine.consumeOrExpelWindow(
+            XCTAssertEqual(fixture.engine.consumeOrExpelWindow(
                 moved, direction: .left, context: context(fixture), state: &fixture.state
-            ))
+            ), .changed)
         }
 
         XCTAssertTrue(fillScreenAfterExpel(&fixture))
@@ -232,9 +232,9 @@ final class NiriFillScreenStructureTests: XCTestCase {
             in: fixture.workspaceId
         ))
         fixture.engine.recordFilledColumns(context: context(fixture), state: fixture.state)
-        XCTAssertTrue(fixture.engine.consumeOrExpelWindow(
+        XCTAssertEqual(fixture.engine.consumeOrExpelWindow(
             moved, direction: .left, context: context(fixture), state: &fixture.state
-        ))
+        ), .changed)
         XCTAssertTrue(fixture.engine.fillScreenAfterRemoval(context: context(fixture), state: &fixture.state))
         fixture.engine.recordFilledColumns(context: context(fixture), state: fixture.state)
 

@@ -47,7 +47,7 @@ final class EventInterpreter: EventIntakeSink {
             handleAXWindowIntakeEvent(event, sequence: stamped.seq, controller: controller)
 
         case let .cgs(event):
-            controller.axEventHandler.handleCGSEvent(event)
+            controller.axEventHandler.handleCGSEvent(event, sequence: stamped.seq)
 
         case let .hotkeyInvocation(invocation):
             handleHotkeyInvocation(invocation, sequence: stamped.seq, controller: controller)
@@ -68,6 +68,7 @@ final class EventInterpreter: EventIntakeSink {
         case .leftMouseDown,
              .leftMouseUp,
              .mouseDragged,
+             .modifierMouseMove,
              .modifierMouseResizeDragged,
              .modifierMouseResizeReleased,
              .mouseMoved,
@@ -103,6 +104,9 @@ final class EventInterpreter: EventIntakeSink {
 
         case let .mouseDragged(button, location):
             handler.dispatchQueuedMouseDragged(at: location, button: button)
+
+        case let .modifierMouseMove(location, released):
+            handler.handleModifierMouseMove(at: location, released: released)
 
         case let .modifierMouseResizeDragged(location):
             handler.queueModifierMouseResize(at: location)
@@ -211,6 +215,8 @@ final class EventInterpreter: EventIntakeSink {
         switch event {
         case let .activated(pid):
             controller.scheduleAppFullscreenRefresh()
+            AppAXContextRegistry.contexts[pid]?.restoreEnhancedUIIfIdle()
+            if WindowAdmissionTrace.shared.isActive { controller.axEventHandler.traceFrontmostApplication(pid: pid) }
             controller.axEventHandler.handleAppActivation(
                 pid: pid,
                 source: .workspaceDidActivateApplication

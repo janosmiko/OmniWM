@@ -37,6 +37,7 @@ struct SettingsFileModel: Codable, Equatable {
     var monitorNiriOverrides: [MonitorNiriSettings]
     var monitorDwindleOverrides: [MonitorDwindleSettings]
     var monitorGapOverrides: [MonitorGapSettings]
+    var monitorBorderOverrides: [MonitorBorderSettings]
     var shellPermissions: ShellPermissionDecisions
 
     struct General: Codable, Equatable {
@@ -46,10 +47,13 @@ struct SettingsFileModel: Codable, Equatable {
         var defaultLayoutType: LayoutType
         var preventSleepEnabled: Bool
         var updateChecksEnabled: Bool
+        var tileSettingsWindow: Bool?
         var ipcEnabled: Bool
+        var externalClaimsEnabled: Bool?
         var animationsEnabled: Bool
         var animationSpeed: Double?
         var slideWorkspaceSwitches: Bool?
+        var workspaceSlideDirection: WorkspaceSlideDirection?
         var focusBorderFadeIn: Bool?
         var focusBorderFadeInDuration: Double?
         var pausePalettePasteDuringSecureInput: Bool?
@@ -65,6 +69,8 @@ struct SettingsFileModel: Codable, Equatable {
 
     struct Appearance: Codable, Equatable {
         var tabRailAppIcons: Bool
+        var tabRailMode: TabRailMode
+        var tabRailPosition: TabRailPosition
     }
 }
 
@@ -77,10 +83,13 @@ extension SettingsFileModel.General {
             defaultLayoutType: export.defaultLayoutType,
             preventSleepEnabled: export.preventSleepEnabled,
             updateChecksEnabled: export.updateChecksEnabled,
+            tileSettingsWindow: export.tileSettingsWindow,
             ipcEnabled: export.ipcEnabled,
+            externalClaimsEnabled: export.externalClaimsEnabled,
             animationsEnabled: export.animationsEnabled,
             animationSpeed: AnimationSpeed.normalized(export.animationSpeed),
             slideWorkspaceSwitches: export.slideWorkspaceSwitches,
+            workspaceSlideDirection: export.workspaceSlideDirection,
             focusBorderFadeIn: export.focusBorderFadeIn,
             focusBorderFadeInDuration: FocusBorderFadeDuration.normalized(export.focusBorderFadeInDuration),
             pausePalettePasteDuringSecureInput: export.pausePalettePasteDuringSecureInput,
@@ -92,6 +101,9 @@ extension SettingsFileModel.General {
     }
 
     func applyWorkspaceBehavior(to export: inout SettingsExport) {
+        export.tileSettingsWindow = tileSettingsWindow ?? false
+        export.externalClaimsEnabled = externalClaimsEnabled ?? SettingsStore.defaultExport.externalClaimsEnabled
+        export.workspaceSlideDirection = workspaceSlideDirection ?? .swipe
         export.workspaceAutoBackAndForth = workspaceAutoBackAndForth ?? false
         export.workspaceSwitchWrapAround = workspaceSwitchWrapAround ?? true
         export.restoreReopenedAppWindows = restoreReopenedAppWindows ?? false
@@ -106,6 +118,14 @@ extension SettingsFileModel.Appearance {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         tabRailAppIcons = try container.decodeIfPresent(Bool.self, forKey: .tabRailAppIcons) ?? false
+        tabRailMode = try container.decodeIfPresent(TabRailMode.self, forKey: .tabRailMode) ?? .reserved
+        tabRailPosition = try container.decodeIfPresent(TabRailPosition.self, forKey: .tabRailPosition) ?? .left
+    }
+
+    func apply(to export: inout SettingsExport) {
+        export.tabRailAppIcons = tabRailAppIcons
+        export.tabRailMode = tabRailMode
+        export.tabRailPosition = tabRailPosition
     }
 }
 
@@ -162,6 +182,7 @@ extension SettingsFileModel {
         ) ?? []
         monitorGapOverrides = try container
             .decodeIfPresent([MonitorGapSettings].self, forKey: .monitorGapOverrides) ?? []
+        monitorBorderOverrides = try Self.decodeOptionalTable(.monitorBorderOverrides, from: container) ?? []
         shellPermissions = try container
             .decodeIfPresent(ShellPermissionDecisions.self, forKey: .shellPermissions) ?? ShellPermissionDecisions()
     }
@@ -193,7 +214,11 @@ extension SettingsFileModel {
         clipboard = export.clipboard
         quakeTerminal = export.quakeTerminal
         scratchpads = export.scratchpads
-        appearance = Appearance(tabRailAppIcons: export.tabRailAppIcons)
+        appearance = Appearance(
+            tabRailAppIcons: export.tabRailAppIcons,
+            tabRailMode: export.tabRailMode,
+            tabRailPosition: export.tabRailPosition
+        )
         hotkeys = export.hotkeyBindings
         workspaces = export.workspaceConfigurations
         appRules = export.appRules
@@ -202,6 +227,7 @@ extension SettingsFileModel {
         monitorNiriOverrides = export.monitorNiriSettings
         monitorDwindleOverrides = export.monitorDwindleSettings
         monitorGapOverrides = export.monitorGapSettings
+        monitorBorderOverrides = export.monitorBorderSettings
         shellPermissions = export.shellPermissions
         appTheming = export.appTheming
     }
@@ -234,6 +260,7 @@ extension SettingsFileModel {
             dwindle: dwindle,
             monitorDwindleSettings: monitorDwindleOverrides,
             monitorGapSettings: monitorGapOverrides,
+            monitorBorderSettings: monitorBorderOverrides,
             preventSleepEnabled: general.preventSleepEnabled,
             updateChecksEnabled: general.updateChecksEnabled,
             ipcEnabled: general.ipcEnabled,
@@ -251,10 +278,10 @@ extension SettingsFileModel {
             clipboard: clipboard,
             quakeTerminal: quakeTerminal,
             appTheming: appTheming,
-            tabRailAppIcons: appearance.tabRailAppIcons,
             shellPermissions: shellPermissions
         )
         general.applyWorkspaceBehavior(to: &export)
+        appearance.apply(to: &export)
         return export
     }
 
@@ -303,6 +330,9 @@ extension SettingsFileModel {
         statusBar.showIcon = statusBar.showIcon ?? true
         statusBar.showLayout = statusBar.showLayout ?? false
         statusBar.enabled = statusBar.enabled ?? true
+        statusBar.pillStyle = statusBar.pillStyle ?? false
+        statusBar.showAllMonitors = statusBar.showAllMonitors ?? false
+        statusBar.showStateBadges = statusBar.showStateBadges ?? true
         return statusBar
     }
 
@@ -322,6 +352,7 @@ extension SettingsFileModel {
         gestures.windowGestureSensitivity = gestures.windowGestureSensitivity ?? SettingsExport.Gestures
             .defaultResizeSensitivity
         gestures.dwindleGroupDragAcrossDisplays = gestures.dwindleGroupDragAcrossDisplays ?? .group
+        gestures.mouseMoveModifier = gestures.mouseMoveModifier ?? .off
         gestures.mouseResizeModifier = gestures.mouseResizeModifier ?? .off
         return gestures
     }

@@ -68,6 +68,7 @@ enum HotkeyCommand: Equatable, Hashable {
     case renameWorkspace
 
     case presentation(IPCPresentationCommand)
+    case inactiveDimming(IPCInactiveDimmingCommand)
     case media(IPCMediaCommand)
     case keyboardMode(IPCKeyboardModeCommand)
     case shellToggle(String)
@@ -95,7 +96,8 @@ enum HotkeyCommand: Equatable, Hashable {
     }
 
     var displayName: String {
-        ActionCatalog.title(for: self) ?? String(describing: self)
+        if case .configFunction = self { return "Script Function" }
+        return ActionCatalog.title(for: self) ?? String(describing: self)
     }
 
     var layoutCompatibility: LayoutCompatibility {

@@ -150,13 +150,14 @@ final class NiriInitialPlacementFixture {
 
     func window(
         on monitor: Monitor? = nil,
+        pid: pid_t? = nil,
         bundleId: String? = nil,
         subrole: String = kAXStandardWindowSubrole as String,
         fullscreen: Bool = false
     ) -> Window {
         let windowId = nextWindowId
         nextWindowId += 1
-        let token = WindowToken(pid: pid_t(windowId), windowId: windowId)
+        let token = WindowToken(pid: pid ?? pid_t(windowId), windowId: windowId)
         let visible = (monitor ?? primary).visibleFrame
         let frame = visible.insetBy(dx: visible.width / 4, dy: visible.height / 4)
         let info = WindowServerInfo(
@@ -230,12 +231,12 @@ final class NiriInitialPlacementFixture {
     func finishViaFocus(_ window: Window) {
         let focusedWindow = FocusedWindowFact(axRef: window.axRef, isFullscreen: false, isSystemModalSurface: false)
         let facts = ActivationFacts(
-            pid: window.token.pid, source: .cgsFrontAppChanged, origin: .external,
+            pid: window.token.pid, source: .workspaceDidActivateApplication, origin: .external,
             observationGeneration: 0, requestedAtSeq: EventIntake.currentSeq(), focusedWindow: focusedWindow
         )
         let attempt = handler.admitFocusedWindowBeforeExternalFocusFallback(
             identity: .init(token: window.token, axRef: window.axRef), facts: facts,
-            requestDisposition: .unrelatedNoRequest, appFullscreen: false, allowsSelectedParentBorderContinuity: false
+            requestDisposition: .unrelatedNoRequest, appFullscreen: false, verifiesSelectedParent: false
         )
         XCTAssertEqual(attempt, .handled)
         XCTAssertNotNil(manager.entry(for: window.token))

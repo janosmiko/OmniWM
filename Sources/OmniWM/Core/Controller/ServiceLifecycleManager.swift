@@ -8,7 +8,6 @@ enum ActivationEventSource: String, Sendable {
     case focusedWindowChanged
     case workspaceDidActivateApplication
     case workspaceDidUnhideApplication
-    case cgsFrontAppChanged
 
     var isAuthoritative: Bool {
         self == .focusedWindowChanged
@@ -20,6 +19,8 @@ final class ServiceLifecycleManager {
     weak var controller: WMController?
     let topologyInventory: NativeSpaceInventoryController
     var monitorConfiguration: MonitorConfigurationHandler
+    var externalClaims: ExternalClaims?
+    var claimsTransition: Task<Void, Never>?
 
     private var workspaceObservation = WorkspaceEventObservation()
     private var displaySleepObservation: DisplaySleepObservation?
@@ -130,9 +131,7 @@ final class ServiceLifecycleManager {
         controller.eventIntake.open(sink: controller.eventInterpreter)
         controller.layoutRefreshController.setup()
         controller.axManager.onAppLaunched = { [weak controller] app, intake in
-            controller?.refreshUnavailableWorkspaceBarIconOverride(
-                bundleId: app.bundleIdentifier
-            )
+            controller?.refreshUnavailableWorkspaceBarIconOverride(bundleId: app.bundleIdentifier)
             EventIntake.post(intake)
         }
         controller.axManager.installWorkspaceObservers()
@@ -165,8 +164,10 @@ final class ServiceLifecycleManager {
         startLockScreenObserver()
         controller.shellAppWindowManager.reconcileManagementResume()
         controller.shellAppWindowManager.admitPendingSettingsWindow()
+        controller.surfaceReconciler.retryInactiveDimmingRestores()
         performStartupRefresh()
         startSecureInputMonitor()
+        updateExternalClaims()
     }
 
     private func disconnectAXCallbacks(_ controller: WMController) {
@@ -236,6 +237,7 @@ final class ServiceLifecycleManager {
 
     func handleUnlockDetected() {
         guard let controller else { return }
+        controller.retryInputTaps()
         controller.axEventHandler.reconcileHiddenApplications()
         topologyInventory.schedule(reason: .unlock)
         controller.mouseEventHandler.requestMultitouchRevalidation(.unlock)
@@ -243,6 +245,7 @@ final class ServiceLifecycleManager {
 
     func handleSystemWake() {
         guard let controller else { return }
+        controller.retryInputTaps()
         _ = controller.workspaceManager.recordReconcileEvent(.systemWake(source: .service))
         controller.axEventHandler.reconcileHiddenApplications()
         controller.workspaceBarManager.cleanup(keepingShell: true)
@@ -281,6 +284,7 @@ final class ServiceLifecycleManager {
             controller.cancelManagedFocusRequestAndRestoreSource(request)
         }
         controller.hasStartedServices = false
+        updateExternalClaims()
         let hostedRestorations = controller.shellAppWindowManager.prepareManagementStop()
         controller.updateWorkspaceBarNotificationBadgeSettings()
         controller.invalidateOverviewDeferredActionsForServiceStop()
@@ -407,14 +411,15 @@ extension ServiceLifecycleManager {
 
     func handleFrameApplySucceeded(_ result: AXFrameApplyResult) {
         guard let controller else { return }
+        let confirmedFrame = result.writeResult.observedFrame == nil ? nil : result.confirmedFrame
         controller.niriEdgePictures.frameApplicationEnded(
             token: WindowToken(pid: result.pid, windowId: result.windowId),
-            targetFrame: result.targetFrame
+            targetFrame: result.targetFrame, confirmedFrame: confirmedFrame
         )
         controller.axEventHandler.releaseFocusLossRescan(windowId: result.windowId)
         controller.axEventHandler.clearTerminalFrameFailure(windowId: result.windowId)
         controller.mouseEventHandler.handleNativeTitleBarDragFrameApplySucceeded(result)
-        guard result.writeResult.observedFrame != nil, result.confirmedFrame != nil else { return }
+        guard confirmedFrame != nil else { return }
         controller.relaxObservedSizeEvidence(afterVerifiedWrite: result)
         controller.surfaceReconciler.handleVerifiedFrameApplySuccess(result)
     }

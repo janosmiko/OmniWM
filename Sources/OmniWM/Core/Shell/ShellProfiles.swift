@@ -164,12 +164,41 @@ enum ShellProfiles {
             .styleThemeName
     }
 
+    static func setCalendar(_ id: String, hidden: Bool, in directory: URL) throws -> Bool {
+        let key = ShellConfig.hiddenCalendarsKey
+        var ids = try ShellConfig.hiddenCalendars(in: personalValues(in: directory)[key])
+        guard ids.contains(id) != hidden else { return false }
+        if hidden { ids.insert(id) } else { ids.remove(id) }
+        let value: SettingsLuauValue? = ids.isEmpty ? nil : .list(ids.sorted().map(SettingsLuauValue.string))
+        return try setNodes([([key], value)], in: directory)
+    }
+
     static func sharedWeather(in shellDirectory: URL) throws -> ShellWeatherLocation? {
         guard let weather = try personalValues(in: shellDirectory)["weather"] else { return nil }
         var config = ShellConfig()
         var problems: [String] = []
         ShellConfig.applyServices(["weather": weather], to: &config, &problems)
         return config.weather
+    }
+
+    static func widgetLayers(
+        _ widget: String, profile: String, in shellDirectory: URL
+    ) throws -> (personal: [String: SettingsLuauValue], inherited: ShellConfig?) {
+        var personal: [String: SettingsLuauValue] = [:]
+        if case let .record(root) = try personalValues(in: shellDirectory),
+           case let .record(profiles)? = root[ShellConfig.profilesKey],
+           case let .record(settings)? = profiles[profile],
+           case let .record(widgets)? = settings["widgets"],
+           case let .record(table)? = widgets[widget]
+        {
+            personal = table
+        }
+        var inputs = ShellConfig.SourceFiles()
+        var problems: [String] = []
+        let inherited = ShellConfig.load(
+            shellDirectory, profile: profile, personal: [:], problems: &problems, inputs: &inputs
+        )
+        return (personal, inherited)
     }
 
     private static func personalValues(in shellDirectory: URL) throws -> SettingsLuauValue {

@@ -16,8 +16,20 @@ extension ShellConfigurationCoordinator {
         }
     }
 
+    func setCalendar(_ id: String, hidden: Bool) async throws {
+        _ = try await editFile(refreshMetadata: false, scansSources: false) {
+            try ShellProfiles.setCalendar(id, hidden: hidden, in: $0)
+        }
+    }
+
     func sharedWeather() async throws -> ShellWeatherLocation? {
         try await persistence().perform { try ShellProfiles.sharedWeather(in: $0) }
+    }
+
+    func widgetLayers(
+        _ widget: String, profile: String
+    ) async throws -> (personal: [String: SettingsLuauValue], inherited: ShellConfig?) {
+        try await persistence().perform { try ShellProfiles.widgetLayers(widget, profile: profile, in: $0) }
     }
 
     @discardableResult
@@ -58,6 +70,12 @@ extension ShellConfigurationCoordinator {
         try await ensureLoaded()
         guard profiles.contains(profile) else { throw CocoaError(.fileNoSuchFile) }
         return profile
+    }
+
+    func setWidgetValue(
+        _ value: ShellComponentValue?, widget: String, key: String, profile: String? = nil
+    ) async throws {
+        try await setWidgetValues([(key, value)], widget: widget, profile: profile)
     }
 
     func editFile(

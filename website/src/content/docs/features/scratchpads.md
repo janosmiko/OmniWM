@@ -12,15 +12,25 @@ A scratchpad is a slot that holds any number of floating windows and overlays th
 Both hotkey families start unassigned — bind them in Settings under Keyboard Shortcuts (see [keyboard shortcuts](/guides/keyboard-shortcuts/)):
 
 - **Toggle Scratchpad N Assignment for Focused Window** moves the focused window into slot N, floating it if it was tiled. The window stays visible when slot N is already revealed; otherwise it is parked off-screen. Pressing the same shortcut again on a window already in slot N returns it to the layout.
-- **Toggle Scratchpad N** reveals eligible windows in slot N on the monitor you are interacting with, or parks them again if they are already there. Revealing a slot parks whichever slot was showing, so at most one scratchpad is on screen at a time.
+- **Toggle Scratchpad N** reveals eligible windows in slot N on the monitor you are interacting with, or parks them again if they are already there. If you focused another window over the revealed slot, the press brings its windows back to the front with focus instead, and the next press parks them. Revealing a slot parks whichever slot was showing, so at most one scratchpad is on screen at a time.
 
 Hotkey and CLI toggles leave macOS-hidden apps hidden and skip windows suspended in native fullscreen. To reveal a hidden app from a scratchpad, click its workspace-bar pill while the slot is hidden; that activation path can unhide the app. Exit native fullscreen before revealing a suspended window.
 
-A revealed scratchpad follows you across workspace switches and stays up until you toggle it off. If it is showing on another monitor, its shortcut summons it to the one you are on. Parked windows slide off the screen edge, leaving a 1-pixel sliver on-screen.
+A revealed scratchpad follows you across workspace switches and stays up until you toggle it off, unless you turn on [hiding when you focus another window](#hiding-when-you-focus-another-window). If it is showing on another monitor, its shortcut summons it to the one you are on. Parked windows slide off the screen edge, leaving a 1-pixel sliver on-screen.
 
 When a slot holds several windows, the one you used last comes back on top with focus and the others stack below it in the order you last used them, both when you reveal the slot and when it follows you to another workspace.
 
 Revealed windows are ordinary floating windows: whether clicking something underneath pushes them behind it is governed by the usual focus and raise behaviour, including **Raise Window When Focus Follows Mouse**.
+
+## Hiding when you focus another window
+
+Turn on **Settings > Workspaces > Hide Scratchpad When I Focus Another Window**, or set `autoHide = true` under [`scratchpads`](/config/settings-reference/#scratchpads) in `settings.luau`, to park the revealed scratchpad as soon as a window outside it takes focus. It is off by default.
+
+- The window you moved to keeps focus. Clicking another window, using a keyboard focus command or opening a link in another app can all move focus, even to another workspace. With Focus Follows Mouse on, clicking a window that already gained focus on hover does not move focus again.
+- The scratchpad stays open while you move between its own windows, use a dialog attached to one of them, hover, scroll or switch workspaces.
+- Its shortcut brings it back. A scratchpad hidden this way stays hidden on the next workspace.
+
+macOS does not always report who moved focus, so an app that brings one of its own windows forward hides the scratchpad too. An app that becomes active without one of its windows taking focus does not.
 
 ## Joining by App Rule
 

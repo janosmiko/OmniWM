@@ -12,6 +12,8 @@ final class FakeMenuBarAutohide {
     var writesWhenFailing = false
     var calls: [Bool?] = []
     var nativeAutohide = false
+    var overrides: Set<CGDirectDisplayID> = []
+    var changes: [CGDirectDisplayID] = []
 
     var system: MenuBarAutohideHold.System {
         MenuBarAutohideHold.System(
@@ -25,6 +27,13 @@ final class FakeMenuBarAutohide {
                     self.nativeAutohide = value == true
                 }
                 return self.succeeds
+            },
+            visibilityOverride: { self.overrides.contains($0) },
+            overrideVisibility: { display, visible in
+                self.changes.append(display)
+                guard self.succeeds else { return false }
+                if visible { self.overrides.insert(display) } else { self.overrides.remove(display) }
+                return true
             }
         )
     }
@@ -42,6 +51,95 @@ final class MenuBarAutohideHoldTests: XCTestCase {
 
     private func store() -> RuntimeStateStore {
         RuntimeStateStore(directory: directory, deferSaves: false)
+    }
+
+    func testStatusItemAccessOnlyReleasesTheOverrideItOwns() async {
+        let menuBar = FakeMenuBarAutohide()
+        let first: CGDirectDisplayID = 1
+        let second = first + 1
+        menuBar.preference = true
+        menuBar.overrides = [second]
+        let state = store()
+        let hold = MenuBarAutohideHold(system: menuBar.system, runtimeState: state)
+        let initial = state.latestRevision
+        let borrowed = await hold.beginStatusItemAccess(on: second)
+        XCTAssertTrue(borrowed)
+        hold.endStatusItemAccess()
+        XCTAssertEqual(state.latestRevision, initial)
+        XCTAssertTrue(menuBar.changes.isEmpty)
+
+        let acquired = await hold.beginStatusItemAccess(on: first)
+        XCTAssertTrue(acquired)
+        XCTAssertEqual(menuBar.overrides, [first, second])
+        XCTAssertEqual(store().statusItemDisplay, first)
+        hold.endStatusItemAccess()
+        XCTAssertEqual(menuBar.changes, [first, first])
+        XCTAssertEqual(menuBar.overrides, [second])
+        XCTAssertNil(store().statusItemDisplay)
+        XCTAssertTrue(menuBar.calls.isEmpty)
+        XCTAssertEqual(menuBar.preference, true)
+    }
+
+    func testFailedStatusItemReleaseSurvivesUntilRestore() async {
+        let menuBar = FakeMenuBarAutohide()
+        let display: CGDirectDisplayID = 1
+        let hold = MenuBarAutohideHold(system: menuBar.system, runtimeState: store())
+        let acquired = await hold.beginStatusItemAccess(on: display)
+        XCTAssertTrue(acquired)
+        menuBar.succeeds = false
+        hold.endStatusItemAccess()
+        XCTAssertEqual(store().statusItemDisplay, display)
+        XCTAssertEqual(menuBar.overrides, [display])
+        menuBar.succeeds = true
+        _ = MenuBarAutohideHold(system: menuBar.system, runtimeState: store())
+        XCTAssertTrue(menuBar.overrides.isEmpty)
+        XCTAssertNil(store().statusItemDisplay)
+        XCTAssertTrue(menuBar.calls.isEmpty)
+    }
+
+    func testStatusItemCancellationDuringSaveNeverAppliesTheOverride() async {
+        let menuBar = FakeMenuBarAutohide()
+        let display: CGDirectDisplayID = 1
+        let (writes, started) = AsyncStream<Void>.makeStream()
+        let release = DispatchSemaphore(value: 0)
+        defer {
+            release.signal()
+            started.finish()
+        }
+        let state = RuntimeStateStore(directory: directory) { state, url in
+            if state.statusItemDisplay == display {
+                started.yield()
+                release.wait()
+            }
+            try RuntimeStateStore.writeState(state, to: url)
+        }
+        let hold = MenuBarAutohideHold(system: menuBar.system, runtimeState: state)
+        let pending = Task { await hold.beginStatusItemAccess(on: display) }
+        var iterator = writes.makeAsyncIterator()
+        _ = await iterator.next()
+        XCTAssertTrue(menuBar.changes.isEmpty)
+        pending.cancel()
+        hold.endStatusItemAccess()
+        release.signal()
+        let acquired = await pending.value
+        await state.waitForPendingSave()
+        XCTAssertFalse(acquired)
+        XCTAssertTrue(menuBar.changes.isEmpty)
+        XCTAssertNil(store().statusItemDisplay)
+    }
+
+    func testNoStatusItemOverrideWhenSavingRecoveryFails() async {
+        let menuBar = FakeMenuBarAutohide()
+        let state = RuntimeStateStore(directory: directory, writeState: { _, _ in
+            throw CocoaError(.fileWriteNoPermission)
+        })
+        let hold = MenuBarAutohideHold(system: menuBar.system, runtimeState: state)
+        let display: CGDirectDisplayID = 1
+        let acquired = await hold.beginStatusItemAccess(on: display)
+        XCTAssertFalse(acquired)
+        XCTAssertNil(state.statusItemDisplay)
+        XCTAssertTrue(menuBar.changes.isEmpty)
+        await state.waitForPendingSave()
     }
 
     func testStartupLeavesOrdinaryPersistentHoldForCurrentBarPolicy() {
@@ -601,7 +699,7 @@ final class MenuBarAutohideHoldTests: XCTestCase {
         )
     }
 
-    func testAFullWidthBarOverTheMenuBarStaysAboveNativeMenus() {
+    func testABarOverTheMenuBarStaysAboveNativeMenusUnlessItsLevelIsBelowThem() {
         let monitor = Monitor(
             id: .init(displayId: 7),
             displayId: 7,
@@ -628,9 +726,12 @@ final class MenuBarAutohideHoldTests: XCTestCase {
         )
         defer { island.panel.close() }
         XCTAssertGreaterThan(island.panel.level.rawValue, NSWindow.Level.statusBar.rawValue)
-        settings.windowLevel = .floating
+        settings.windowLevel = .status
         island.applySettings(resolved: settings.resolved(for: monitor), monitor: monitor)
         XCTAssertEqual(island.panel.level.rawValue, NSWindow.Level.statusBar.rawValue + 1)
+        settings.windowLevel = .floating
+        island.applySettings(resolved: settings.resolved(for: monitor), monitor: monitor)
+        XCTAssertEqual(island.panel.level, .floating)
         settings.windowLevel = .popup
         island.applySettings(resolved: settings.resolved(for: monitor), monitor: monitor)
         XCTAssertEqual(island.panel.level, .popUpMenu)
@@ -647,7 +748,7 @@ final class MenuBarAutohideHoldTests: XCTestCase {
         settings.windowLevel = .floating
         settings.fullWidth = false
         island.applySettings(resolved: settings.resolved(for: monitor), monitor: monitor)
-        XCTAssertEqual(island.panel.level.rawValue, NSWindow.Level.statusBar.rawValue + 1)
+        XCTAssertEqual(island.panel.level, .floating)
 
         settings.fullWidth = true
         for position in [WorkspaceBarPosition.belowMenuBar, .bottom, .left, .right] {
@@ -658,6 +759,7 @@ final class MenuBarAutohideHoldTests: XCTestCase {
 
         settings.position = .overlappingMenuBar
         settings.fullWidthNotchMode = .moveBelowMenuBar
+        settings.windowLevel = .status
         let notched = Monitor(
             id: .init(displayId: 8),
             displayId: 8,
@@ -668,7 +770,7 @@ final class MenuBarAutohideHoldTests: XCTestCase {
             name: "Notched"
         )
         island.applySettings(resolved: settings.resolved(for: notched), monitor: notched)
-        XCTAssertEqual(island.panel.level, .floating)
+        XCTAssertEqual(island.panel.level, .statusBar)
         island.applySettings(resolved: settings.resolved(for: monitor), monitor: monitor)
         XCTAssertEqual(island.panel.level.rawValue, NSWindow.Level.statusBar.rawValue + 1)
     }

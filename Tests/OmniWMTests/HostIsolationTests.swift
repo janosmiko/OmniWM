@@ -11,7 +11,7 @@ final class HostIsolationTests: XCTestCase {
     override func setUpWithError() throws {
         try super.setUpWithError()
         guard OmniWMTestHostIsIsolated() else {
-            throw XCTSkip("An OMNIWM_RUN_*=1 live test gate turns host isolation off")
+            throw MissingTestPrerequisite("An OMNIWM_RUN_*=1 live test gate turns host isolation off")
         }
     }
 

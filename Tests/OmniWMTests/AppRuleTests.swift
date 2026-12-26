@@ -56,6 +56,31 @@ final class AppRuleTests: XCTestCase {
         }
     }
 
+    func testBorderPlacementCountsAsAnEffectAndRoundTripsThroughJSONAndLuau() throws {
+        XCTAssertTrue(AppRule(bundleId: "com.test.app", borderPlacement: .below).hasEffect)
+        let rule = AppRule(bundleId: "com.test.app", borderPlacement: .above)
+        let json = try JSONDecoder().decode(AppRule.self, from: JSONEncoder().encode(rule))
+        XCTAssertEqual(json.borderPlacement, .above)
+
+        var export = SettingsExport.defaults()
+        export.appRules = [rule]
+        let data = try SettingsLuauDocument.initialSource(export)
+        XCTAssertEqual(try SettingsLuauFixture.decode(data).appRules.first?.borderPlacement, .above)
+    }
+
+    func testDimmingExemptionCountsAsAnEffectOnlyWhenOnAndRoundTripsThroughJSONAndLuau() throws {
+        XCTAssertTrue(AppRule(bundleId: "com.test.app", exemptFromInactiveDimming: true).hasEffect)
+        XCTAssertFalse(AppRule(bundleId: "com.test.app", exemptFromInactiveDimming: false).hasEffect)
+        let rule = AppRule(bundleId: "com.test.app", exemptFromInactiveDimming: true)
+        let json = try JSONDecoder().decode(AppRule.self, from: JSONEncoder().encode(rule))
+        XCTAssertEqual(json.exemptFromInactiveDimming, true)
+
+        var export = SettingsExport.defaults()
+        export.appRules = [rule]
+        let data = try SettingsLuauDocument.initialSource(export)
+        XCTAssertEqual(try SettingsLuauFixture.decode(data).appRules.first?.exemptFromInactiveDimming, true)
+    }
+
     func testScratchpadRoundTripsThroughJSONAndLuau() throws {
         let rule = AppRule(bundleId: "com.test.app", scratchpad: 3)
         let json = try JSONDecoder().decode(AppRule.self, from: JSONEncoder().encode(rule))
@@ -188,8 +213,7 @@ final class AppRuleTests: XCTestCase {
 
     @MainActor
     func testAppRulesRevisionChangesOnlyForDistinctRules() {
-        let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent("OmniWMRuleRevision-\(UUID().uuidString)", isDirectory: true)
+        let root = TestTemporaryDirectory.make(prefix: "OmniWMRuleRevision")
         let settings = SettingsStore(
             persistence: SettingsFilePersistence(
                 directory: root.appendingPathComponent("config", isDirectory: true),
@@ -303,6 +327,31 @@ final class AppRuleTests: XCTestCase {
         XCTAssertEqual(draft.makeRule(), rule)
     }
 
+    func testDraftDefaultsToTheGlobalBorderPlacementAndRoundTripsARuleChoice() {
+        XCTAssertNil(AppRuleDraft().borderPlacement)
+        for placement in BorderPlacement.allCases {
+            let rule = AppRule(bundleId: "com.test.app", borderPlacement: placement)
+            let draft = AppRuleDraft(rule: rule)
+            XCTAssertEqual(draft.borderPlacement, placement)
+            XCTAssertEqual(draft.makeRule(), rule)
+        }
+    }
+
+    func testDraftLeavesDimmingAloneUntilTheExemptionIsChosenAndRoundTripsIt() {
+        XCTAssertFalse(AppRuleDraft().exemptFromInactiveDimming)
+        XCTAssertNil(AppRuleDraft().identifierHint)
+        var anyWindow = AppRuleDraft()
+        anyWindow.exemptFromInactiveDimming = true
+        XCTAssertNotNil(anyWindow.identifierHint)
+        let rule = AppRule(bundleId: "com.test.app", exemptFromInactiveDimming: true)
+        let draft = AppRuleDraft(rule: rule)
+        XCTAssertTrue(draft.exemptFromInactiveDimming)
+        XCTAssertEqual(draft.makeRule(), rule)
+        var cleared = draft
+        cleared.exemptFromInactiveDimming = false
+        XCTAssertNil(cleared.makeRule().exemptFromInactiveDimming)
+    }
+
     func testSelectingBundledApplicationReplacesOnlyApplicationIdentityMatchers() {
         var draft = populatedDraft()
         let expectedId = draft.id
@@ -327,6 +376,68 @@ final class AppRuleTests: XCTestCase {
         XCTAssertTrue(draft.appNameMatcherEnabled)
         XCTAssertEqual(draft.appNameSubstring, "Bundleless")
         assertUnrelatedSelectionState(draft)
+    }
+
+    func testSelectingAnApplicationWithAnInvalidBundleIdUsesItsName() {
+        let identifier = "Viewer 1.2-arm64"
+        XCTAssertNotNil(AppRuleDraft(bundleId: identifier).bundleIdError)
+
+        var draft = AppRuleDraft(bundleId: "com.example.Previous")
+        draft.layoutAction = .float
+        draft.selectApplication(bundleId: identifier, appName: "Viewer")
+
+        XCTAssertTrue(draft.isValid)
+        let rule = draft.makeRule()
+        XCTAssertEqual(rule.bundleId, "")
+        XCTAssertEqual(rule.appNameSubstring, "Viewer")
+        XCTAssertEqual(rule.layout, .float)
+    }
+
+    func testGuidedRulePrefersAMatchableIdentifierAndKeepsWindowFiltersOnFallback() throws {
+        func snapshot(_ bundleId: String, name: String?) -> WindowDecisionDebugSnapshot {
+            WindowDecisionDebugSnapshot(
+                token: nil,
+                appName: name,
+                bundleId: bundleId,
+                title: "Document",
+                axRole: "AXWindow",
+                axSubrole: "AXStandardWindow",
+                appFullscreen: false,
+                manualOverride: nil,
+                disposition: .managed,
+                source: .heuristic,
+                layoutDecisionKind: .fallbackLayout,
+                deferredReason: nil,
+                admissionOutcome: .trackedTiling,
+                workspaceName: nil,
+                scratchpad: nil,
+                minWidth: nil,
+                minHeight: nil,
+                borderPlacement: nil,
+                exemptFromInactiveDimming: false,
+                initialNiriContainerPrimarySpan: nil,
+                ruleProvenance: .none,
+                heuristicReasons: [],
+                attributeFetchSucceeded: true
+            )
+        }
+
+        let name = "Viewer"
+        let invalid = "Viewer 1.2-arm64"
+        XCTAssertNotNil(AppRuleDraft(bundleId: invalid).bundleIdError)
+        let window = snapshot(invalid, name: name)
+        let fallback = try XCTUnwrap(AppRuleDraft.guided(from: window)).makeRule()
+        XCTAssertEqual(fallback.bundleId, "")
+        XCTAssertEqual(fallback.appNameSubstring, name)
+        XCTAssertEqual(fallback.titleSubstring, window.title)
+        XCTAssertEqual(fallback.axRole, window.axRole)
+        XCTAssertEqual(fallback.axSubrole, window.axSubrole)
+        XCTAssertNil(AppRuleDraft.guided(from: snapshot(invalid, name: nil)))
+
+        let valid = "com.example.Viewer"
+        let identified = try XCTUnwrap(AppRuleDraft.guided(from: snapshot(valid, name: name))).makeRule()
+        XCTAssertEqual(identified.bundleId, valid)
+        XCTAssertNil(identified.appNameSubstring)
     }
 
     func testInitialContainerPrimarySpanPercentConversionHandlesFractionsAndExtremeValues() {

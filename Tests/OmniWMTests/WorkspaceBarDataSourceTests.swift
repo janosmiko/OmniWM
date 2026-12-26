@@ -444,6 +444,12 @@ final class WorkspaceBarDataSourceTests: XCTestCase {
             to: fixture
         )
 
+        for token in [first, second] {
+            _ = fixture.appInfoCache.info(for: token.pid) { _ in
+                AppInfoCache.AppInfo(name: nil, bundleId: nil, icon: nil, activationPolicy: .regular)
+            }
+        }
+
         let projection = project(
             fixture,
             deduplicate: true,
@@ -699,8 +705,7 @@ final class WorkspaceBarDataSourceTests: XCTestCase {
     }
 
     private func makeSettingsStore() -> SettingsStore {
-        let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent("OmniWMWorkspaceBarDataSourceTests-\(UUID().uuidString)", isDirectory: true)
+        let root = TestTemporaryDirectory.make(prefix: "OmniWMWorkspaceBarDataSourceTests")
         return SettingsStore(
             persistence: SettingsFilePersistence(
                 directory: root.appendingPathComponent("config", isDirectory: true),

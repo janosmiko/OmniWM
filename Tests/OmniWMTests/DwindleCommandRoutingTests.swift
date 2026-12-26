@@ -209,7 +209,7 @@ final class DwindleCommandRoutingTests: XCTestCase {
 
         XCTAssertEqual(
             fixture.controller.commandHandler.performCommand(.move(.down)),
-            .executed
+            .noChange
         )
 
         XCTAssertEqual(
@@ -621,8 +621,7 @@ final class DwindleCommandRoutingTests: XCTestCase {
             hasNotch: false,
             name: "Target"
         )
-        let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent("OmniWMDwindleCommandRoutingTests-\(UUID().uuidString)", isDirectory: true)
+        let root = TestTemporaryDirectory.make(prefix: "OmniWMDwindleCommandRoutingTests")
         let settings = SettingsStore(
             persistence: SettingsFilePersistence(
                 directory: root.appendingPathComponent("config", isDirectory: true),

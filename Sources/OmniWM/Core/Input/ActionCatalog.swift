@@ -176,6 +176,7 @@ enum ActionCatalog {
         appendSpanAdjustmentBindings(&specs)
         appendSplitStructureBindings(&specs)
         appendVisibleContainerBindings(&specs)
+        appendCenterFocusedColumnBindings(&specs)
         appendAxisResizeBindings(&specs)
         appendFocusedResizeBindings(&specs)
         appendDirectionalResizeBindings(&specs)
@@ -244,6 +245,7 @@ enum ActionCatalog {
              .windowMark,
              .renameWorkspace,
              .presentation,
+             .inactiveDimming,
              .media,
              .keyboardMode,
              .shellToggle,
@@ -298,6 +300,7 @@ enum ActionCatalog {
         case let .windowMark(action): action.actionDisplayName()
         case .renameWorkspace: renameWorkspaceTitle
         case let .presentation(command): command.actionDisplayName()
+        case let .inactiveDimming(command): command.actionDisplayName()
         case let .media(command): command.actionDisplayName()
         case let .keyboardMode(command): command.actionDisplayName()
         case let .shellToggle(name): "Toggle \(name)"

@@ -4,13 +4,48 @@
 import AppKit
 
 @MainActor
-final class NonactivatingPanel: NSPanel {
+class NonactivatingPanel: NSPanel {
     override var canBecomeKey: Bool {
         true
     }
 
     override var canBecomeMain: Bool {
         false
+    }
+}
+
+@MainActor
+final class NoticePanel: NSPanel {
+    override var canBecomeKey: Bool {
+        false
+    }
+
+    override var canBecomeMain: Bool {
+        false
+    }
+
+    convenience init(contentRect: CGRect, registry: OwnedWindowRegistry, surfaceID: String) {
+        self.init(
+            contentRect: contentRect,
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        self.isFloatingPanel = true
+        self.hidesOnDeactivate = false
+        self.isReleasedWhenClosed = false
+        self.level = .popUpMenu
+        self.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        self.isOpaque = false
+        self.backgroundColor = .clear
+        self.hasShadow = true
+        self.animationBehavior = .none
+        registry.register(self, surfaceId: surfaceID, policy: SurfacePolicy(
+            kind: .utility,
+            hitTestPolicy: .interactive,
+            capturePolicy: .excluded,
+            suppressesManagedFocusRecovery: false
+        ))
     }
 }
 

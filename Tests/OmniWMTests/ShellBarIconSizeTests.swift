@@ -10,6 +10,7 @@ import XCTest
 @MainActor
 final class ShellBarIconSizeTests: XCTestCase {
     private static let scales: [Double] = [1, 1.5]
+    private static let textMeasurementGrid: CGFloat = 1
     private static let overriddenBarSymbol = 20.0
     private static let bundledLookModule = "lib/look.luau"
 
@@ -22,7 +23,7 @@ final class ShellBarIconSizeTests: XCTestCase {
         ("media", ["play.fill"]),
         ("notifications", ["bell.badge"]),
         ("omniwm", ["omniwm", "rectangle.split.3x1"]),
-        ("privacy", ["mic.fill", "video.fill"]),
+        ("privacy", ["microphone.fill", "video.fill"]),
         ("stats", ["cpu", "memorychip"]),
         ("system-stats", ["gauge.with.needle"]),
         ("volume", ["speaker.wave.2.fill"]),
@@ -98,6 +99,40 @@ final class ShellBarIconSizeTests: XCTestCase {
                 XCTAssertEqual(
                     texts.contains { $0.content.reserve != 0 }, !capsule,
                     "\(name) capsule=\(capsule)"
+                )
+            }
+        }
+    }
+
+    func testVerticalVolumeLabelIsCenteredUnderItsIcon() throws {
+        let widget = try ShellRenderedWidget("volume")
+        let layout = widget.surface.layout
+        let scene = widget.surface.scene
+        for scale in Self.scales {
+            var data = try bar(scale: scale)
+            data.style.vertical = true
+            data.style.position = "left"
+            for volume in [0, 35, 100] {
+                widget.set("volume") { $0.number(Double(volume)) }
+                widget.render(data)
+                let symbol = try XCTUnwrap(
+                    layout.core.elements { widget.text.string($0.text).hasPrefix("speaker.") }
+                        .first
+                )
+                let label = try XCTUnwrap(layout.core.elements { widget.text.string($0.text) == String(volume) }.first)
+                let (width, tolerance) = try ShellLayerScene.engineQueue.sync {
+                    let layer = try XCTUnwrap(scene.layers[label.slot])
+                    let contents = try XCTUnwrap(layer.contents as CFTypeRef?)
+                    let image = try XCTUnwrap(
+                        CFGetTypeID(contents) == CGImage.typeID ? unsafeDowncast(contents, to: CGImage.self) : nil
+                    )
+                    let pixelGrid = 1 / layer.contentsScale
+                    return (CGFloat(image.width) * pixelGrid, max(Self.textMeasurementGrid, pixelGrid) / 2)
+                }
+                let labelCenter = CGRect(layout.core.absoluteFrame(of: label)).minX + width / 2
+                XCTAssertEqual(
+                    labelCenter, CGRect(layout.core.absoluteFrame(of: symbol)).midX,
+                    accuracy: tolerance, "volume=\(volume), scale=\(scale)"
                 )
             }
         }

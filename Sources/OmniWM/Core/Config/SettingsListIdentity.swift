@@ -93,7 +93,8 @@ enum SettingsListIdentity {
 
     static func key(for row: SettingsLuauValue, in path: [String]) -> SettingsLuauValue {
         if case let .string(id) = row["id"] {
-            if path == ["appTheming", "custom"] || path == ["hotkeys"] { return .string(id) }
+            if path == ["hotkeys"] { return .string(HotkeyBindingRegistry.canonicalizeSavedID(id)) }
+            if path == ["appTheming", "custom"] { return .string(id) }
             return .string(UUID(uuidString: id)?.uuidString ?? id)
         }
         if path == ["monitorOrientationOverrides"] || (path.first == "routing" && path.last == "monitors") {
@@ -115,7 +116,8 @@ enum SettingsListIdentity {
         default:
             guard case let .string(text) = row else { return row }
             if path.first == "statusMenu" || path == ["workspaceBar", "excludedBundleIDs"] ||
-                path == ["hiddenBar", "hiddenBundleIDs"] || path.starts(with: ["shellPermissions", "widgets"])
+                path == ["hiddenBar", "hiddenBundleIDs"] || path == ["hiddenBar", "nativeMenuBundleIDs"] ||
+                path.starts(with: ["shellPermissions", "widgets"])
             { return .string(SettingsLuauDocument.rowKey(text, in: path)) }
             return row
         }

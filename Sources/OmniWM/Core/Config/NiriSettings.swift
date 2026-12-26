@@ -79,12 +79,24 @@ final class NiriSettings {
         didSet { onChange?() }
     }
 
+    var showSharedEdgePreviews = NiriSettings.defaults.showSharedEdgePreviews ?? false {
+        didSet { onChange?() }
+    }
+
+    var showSharedEdgePreviewsUntracked: Bool {
+        _showSharedEdgePreviews
+    }
+
     var infiniteLoop = NiriSettings.defaults.infiniteLoop {
         didSet { onChange?() }
     }
 
     var centerFocusedColumn = NiriSettings.defaults.centerFocusedColumn {
         didSet { onChange?() }
+    }
+
+    var centerFocusedColumnUntracked: CenterFocusedColumn {
+        _centerFocusedColumn
     }
 
     var alwaysCenterSingleColumn = NiriSettings.defaults.alwaysCenterSingleColumn {
@@ -191,7 +203,8 @@ final class NiriSettings {
             keepStripEndsOnScreen: keepStripEndsOnScreen,
             accordionPadding: accordionPadding,
             accordionAxis: accordionAxis,
-            fillScreenOnResize: fillScreenOnResize
+            fillScreenOnResize: fillScreenOnResize,
+            showSharedEdgePreviews: showSharedEdgePreviews
         )
     }
 
@@ -225,6 +238,7 @@ final class NiriSettings {
         keepSizeOnUnstack = niri.keepSizeOnUnstack ?? baseline.keepSizeOnUnstack ?? false
         keepSizesOnDisplayMove = niri.keepSizesOnDisplayMove ?? baseline.keepSizesOnDisplayMove ?? false
         keepSizesOnSettingsChange = niri.keepSizesOnSettingsChange ?? baseline.keepSizesOnSettingsChange ?? false
+        showSharedEdgePreviews = niri.showSharedEdgePreviews ?? baseline.showSharedEdgePreviews ?? false
         keepStripEndsOnScreen = niri.keepStripEndsOnScreen ?? baseline.keepStripEndsOnScreen ?? false
         accordionPadding = NiriSettings.validatedAccordionPadding(
             niri.accordionPadding ?? baseline.accordionPadding ?? 30
@@ -240,6 +254,10 @@ final class NiriSettings {
         let override = MonitorSettingsStore.get(for: monitor, in: _monitorOverrides)
         guard override?.fitToVisibleContainerCount ?? _fitToVisibleContainerCount else { return 0 }
         return override?.visibleContainerCount ?? _visibleContainerCount
+    }
+
+    func centerFocusedColumnUntracked(for monitor: Monitor) -> CenterFocusedColumn {
+        MonitorSettingsStore.get(for: monitor, in: _monitorOverrides)?.centerFocusedColumn ?? _centerFocusedColumn
     }
 
     func update(_ settings: MonitorNiriSettings, for monitor: Monitor) {

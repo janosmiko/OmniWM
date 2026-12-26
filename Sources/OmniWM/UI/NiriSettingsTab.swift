@@ -117,16 +117,16 @@ private struct GlobalNiriSettingsSection: View {
                     controller.updateNiriConfig(infiniteLoop: newValue)
                 }
 
-            Picker("Center Focused Column", selection: Bindable(settings.niri).centerFocusedColumn) {
+            Picker("Center Focused Column", selection: Binding(
+                get: { settings.niri.centerFocusedColumn },
+                set: { _ = controller.setCenterFocusedColumn($0) }
+            )) {
                 ForEach(CenterFocusedColumn.allCases, id: \.self) { mode in
                     Text(mode.localizedDisplayName).tag(mode)
                 }
             }
             .id("Center Focused Column")
             .settingsField(.niriCenterFocusedColumn)
-            .onChange(of: settings.niri.centerFocusedColumn) { _, newValue in
-                controller.updateNiriConfig(centerFocusedColumn: newValue)
-            }
 
             Picker("Accordion Axis", selection: Bindable(settings.niri).accordionAxis) {
                 ForEach(AccordionAxis.allCases, id: \.self) { axis in
@@ -189,6 +189,14 @@ private struct GlobalNiriSettingsSection: View {
                 "Keeps part of the next window in view at each strip edge that has more windows. Columns and resizes leave room for it unless a window needs more space. A share of the display’s width for horizontal strips or height for vertical strips; at 0%, peeking is off."
             )
 
+            Toggle("Show Previews at Shared Display Edges", isOn: Bindable(settings.niri).showSharedEdgePreviews)
+                .id("Show Previews at Shared Display Edges")
+                .settingsField(.niriShowSharedEdgePreviews)
+                .onChange(of: settings.niri.showSharedEdgePreviews) {
+                    controller.pruneEdgePictures()
+                    controller.layoutRefreshController.requestRelayout(reason: .layoutConfigChanged)
+                }
+
             Toggle("Focus Clicked Windows Without Scrolling", isOn: Bindable(settings.focus).clickFocusWithoutScrolling)
                 .id("Focus Clicked Windows Without Scrolling")
                 .settingsField(.focusClickFocusWithoutScrolling)
@@ -249,7 +257,7 @@ private struct GlobalNiriSettingsSection: View {
                     controller.updateNiriConfig(shrinkToFit: newValue)
                 }
             SettingsCaption(
-                "Keyboard resizing also resizes the other visible columns to fill the view, and visible columns that would extend past it are fitted on their own."
+                "Resizing with the keyboard or dragging a window edge adjusts the other visible columns to fill the view. Columns that would extend past the view are also fitted automatically."
             )
 
             SingleWindowFitControls(
@@ -271,7 +279,7 @@ private struct GlobalNiriSettingsSection: View {
                     TextField("Resize Increment", value: Bindable(settings.niri).resizeStepPercent, format: .number)
                         .id("Resize Increment")
                         .labelsHidden()
-                        .textFieldStyle(.roundedBorder)
+                        .textFieldStyle(.bordered)
                         .frame(width: 48)
                         .multilineTextAlignment(.trailing)
                     Text("%")
@@ -321,7 +329,7 @@ private struct GlobalNiriSettingsSection: View {
                             }
                         ), format: .number)
                             .labelsHidden()
-                            .textFieldStyle(.roundedBorder)
+                            .textFieldStyle(.bordered)
                             .frame(width: 48)
                             .multilineTextAlignment(.trailing)
                             .accessibilityLabel("Preset \(index + 1) primary span")
@@ -428,7 +436,7 @@ struct NiriDefaultSpanSettingsSection: View {
                         TextField("Custom Span", value: $percent, format: .number)
                             .id("Custom Span")
                             .labelsHidden()
-                            .textFieldStyle(.roundedBorder)
+                            .textFieldStyle(.bordered)
                             .frame(width: 48)
                             .multilineTextAlignment(.trailing)
                         Text("%")

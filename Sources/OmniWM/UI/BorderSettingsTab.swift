@@ -32,6 +32,10 @@ struct BorderSettingsTab: View {
                         controller.borderSettingsChanged()
                     }
 
+                    BorderPlacementRows(borders: settings.borders) {
+                        controller.borderSettingsChanged()
+                    }
+
                     ColorPicker("Border Color", selection: colorBinding, supportsOpacity: true)
                         .id("Border Color")
                         .settingsField(.bordersColor)
@@ -142,20 +146,22 @@ struct BorderSettingsTab: View {
             }
             .id("Window Borders")
 
+            InactiveWindowDimmingSection(borders: settings.borders, controller: controller)
+
             Section("About") {
                 Text("Borders are displayed around the currently focused window.")
                     .font(.footnote)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(.secondary)
                 Text(
                     "Gradient and glow are visual effects. Glow does not change layout gaps or window size."
                 )
                 .font(.footnote)
-                .foregroundColor(.secondary)
+                .foregroundStyle(.secondary)
                 Text(
                     "Dark Mode colors follow the selected app appearance. Unset dark colors fall back to the light values."
                 )
                 .font(.footnote)
-                .foregroundColor(.secondary)
+                .foregroundStyle(.secondary)
             }
             .id("About")
         }
@@ -390,6 +396,26 @@ private struct BorderColorOverrideRow: View {
                 guard let converted = SettingsColor(color: newColor) else { return }
                 color = converted
             }
+        )
+    }
+}
+
+private struct BorderPlacementRows: View {
+    @Bindable var borders: BorderSettings
+    let onChange: () -> Void
+
+    var body: some View {
+        Toggle("Draw Border Above Windows", isOn: $borders.aboveWindows)
+            .id("Draw Border Above Windows")
+            .settingsField(.bordersAboveWindows)
+            .onChange(of: borders.aboveWindows) { _, _ in onChange() }
+        SettingsCaption(
+            "When off, the window’s shadow can dim the border. "
+                + "This keeps the border from triggering Webex’s floating mini window."
+        )
+        SettingsCaption(
+            "When on, the settled border draws above the focused window’s shadow. "
+                + "Webex may switch to its floating mini window while the meeting is focused."
         )
     }
 }

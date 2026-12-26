@@ -30,7 +30,7 @@ struct ShellSettingsOptionRow: View {
                 set: { write(.string($0)) }
             )) {
                 ForEach(option.choices, id: \.self) { choice in
-                    Text(ShellWidgetSettingsModel.title(choice)).tag(choice)
+                    Text(ShellWidgetSettingsModel.title(choice, for: key)).tag(choice)
                 }
             }
         case .number:
@@ -117,7 +117,7 @@ struct ShellTextOptionRow: View {
         LabeledContent(title) {
             VStack(alignment: .trailing, spacing: 6) {
                 TextField(title, text: $draft, axis: multiline ? .vertical : .horizontal)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.bordered)
                     .lineLimit(multiline ? 3 ... 8 : 1 ... 1)
                     .onSubmit(save)
                 if draft != value {

@@ -20,6 +20,12 @@ extension IPCAutomationManifest {
             optionalFlags: ["--force"]
         ),
         .init(
+            actionWords: ["move-windows"],
+            name: .moveWindows,
+            summary: "Move all windows from one workspace to another, preserving layout groups.",
+            arguments: ["source", "destination"]
+        ),
+        .init(
             actionWords: ["rename"],
             name: .rename,
             summary: "Set or clear a workspace display name; an empty name restores the raw workspace ID.",
@@ -163,6 +169,15 @@ extension IPCAutomationManifest {
             flag: "--min-height",
             summary: "Set the minimum floating height in points.",
             valuePlaceholder: "<points>"
+        ),
+        .init(
+            flag: "--border-placement",
+            summary: "Draw the focus border above or below matching windows, overriding the global setting.",
+            valuePlaceholder: "<above|below>"
+        ),
+        .init(
+            flag: "--exempt-from-inactive-dimming",
+            summary: "Keep matching windows at full brightness while Dim Inactive Windows is on."
         )
     ]
 

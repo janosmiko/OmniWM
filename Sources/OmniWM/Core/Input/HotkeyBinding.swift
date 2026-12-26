@@ -8,6 +8,7 @@ enum ModifierSide: Equatable, Hashable {
     case either
     case left
     case right
+    case both
 }
 
 struct SidedModifiers: Equatable, Hashable {
@@ -26,9 +27,12 @@ struct SidedModifiers: Equatable, Hashable {
     }
 
     func side(for modifier: UInt32) -> ModifierSide {
-        if left & modifier != 0 { return .left }
-        if right & modifier != 0 { return .right }
-        return .either
+        switch (left & modifier != 0, right & modifier != 0) {
+        case (true, true): .both
+        case (true, false): .left
+        case (false, true): .right
+        case (false, false): .either
+        }
     }
 }
 
@@ -62,6 +66,7 @@ struct KeyBinding: Equatable, Hashable {
         case .either: sided = .none
         case .left: sided = SidedModifiers(left: modifiers)
         case .right: sided = SidedModifiers(right: modifiers)
+        case .both: sided = SidedModifiers(left: modifiers, right: modifiers)
         }
         return KeyBinding(keyCode: keyCode, modifiers: modifiers, sidedModifiers: sided)
     }
@@ -352,7 +357,7 @@ extension HotkeyBinding {
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        let id = try container.decode(String.self, forKey: .id)
+        let id = try HotkeyBindingRegistry.canonicalizeSavedID(container.decode(String.self, forKey: .id))
         let trigger = try container.decodeIfPresent(HotkeyTrigger.self, forKey: .binding) ?? .unassigned
         guard let command = HotkeyBindingRegistry.command(for: id) else {
             throw DecodingError.dataCorruptedError(
@@ -395,7 +400,7 @@ struct PersistedHotkeyBinding: Codable, Equatable {
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        id = try container.decode(String.self, forKey: .id)
+        id = try HotkeyBindingRegistry.canonicalizeSavedID(container.decode(String.self, forKey: .id))
         binding = try container.decodeIfPresent(HotkeyTrigger.self, forKey: .binding) ?? .unassigned
         modeKey = try HotkeyBindingRegistry.canonicalizeModeKey(
             container.decodeIfPresent(KeyBinding.self, forKey: .modeKey)

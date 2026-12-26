@@ -9,21 +9,17 @@ extension WMController {
     func handleSessionStateChanged(surfaceScope: SessionSurfaceInvalidationScope) {
         pruneEdgePictures()
         intentLedger.cancelConfirmedWorkerRaise(unlessFocused: workspaceManager.nativeManagedFocusToken)
+        layoutRefreshController.workspaceSwipe.retryDeferredFocusIfNeeded()
+        retryDeferredNiriFocusWarp()
         axEventHandler.recheckVisibilityAfterFocusLoss()
         if let source = columnModeToast.source,
            workspaceManager.visibleWorkspaceId(on: source.monitorId) != source.workspaceId
         {
             columnModeToast.hide()
         }
-        switch surfaceScope {
-        case .full:
-            surfaceReconciler.noteWorldChanged()
+        surfaceReconciler.noteSessionStateChanged(surfaceScope)
+        if surfaceScope == .full {
             windowSwitcherControllerStorage?.refreshWindows()
-        case .border,
-             .layoutEdge:
-            surfaceReconciler.noteBorderChanged()
-        case .bars:
-            surfaceReconciler.noteInvalidation(.bars)
         }
         let changeSet = focusNotificationDispatcher.notifyFocusChangesIfNeeded()
         let selectionChanged = changeSet.workspaceChanged || changeSet.monitorChanged

@@ -48,10 +48,12 @@ struct AppRuleDetailView: View {
                 draft: $draft, row: rule.id.uuidString, workspaceNames: workspaceNames, settings: controller.settings
             )
             RuleMinimumSizeSection(draft: $draft, row: rule.id.uuidString)
+            RuleBorderPlacementSection(draft: $draft, row: rule.id.uuidString)
+            RuleInactiveDimmingSection(draft: $draft, row: rule.id.uuidString)
             RulePassThroughSection(draft: $draft, row: rule.id.uuidString, controller: controller)
 
             Section {
-                DisclosureGroup("Advanced Matchers", isExpanded: $isAdvancedMatchersExpanded) {
+                SettingsDisclosure("Advanced Matchers", isExpanded: $isAdvancedMatchersExpanded) {
                     AdvancedMatchersEditor(draft: $draft, row: rule.id.uuidString, regexError: titleRegexError)
                 }
             }
@@ -157,10 +159,12 @@ struct AppRuleAddSheet: View {
                 RuleApplicationSection(draft: $draft, row: nil, controller: controller)
                 RuleWindowBehaviorSection(draft: $draft, workspaceNames: workspaceNames, settings: controller.settings)
                 RuleMinimumSizeSection(draft: $draft)
+                RuleBorderPlacementSection(draft: $draft)
+                RuleInactiveDimmingSection(draft: $draft)
                 RulePassThroughSection(draft: $draft, controller: controller)
 
                 Section {
-                    DisclosureGroup("Advanced Matchers", isExpanded: $isAdvancedMatchersExpanded) {
+                    SettingsDisclosure("Advanced Matchers", isExpanded: $isAdvancedMatchersExpanded) {
                         AdvancedMatchersEditor(draft: $draft, regexError: draft.titleRegexError)
                     }
                 }
@@ -276,7 +280,7 @@ struct RuleWindowBehaviorSection: View {
                             format: .number.precision(.significantDigits(1 ... 15)).grouping(.never)
                         )
                         .labelsHidden()
-                        .textFieldStyle(.roundedBorder)
+                        .textFieldStyle(.bordered)
                         .frame(width: 80)
                         .multilineTextAlignment(.trailing)
                         .accessibilityLabel("Initial container primary span percentage")
@@ -360,6 +364,32 @@ struct RuleWindowBehaviorSection: View {
     }
 }
 
+struct RuleBorderPlacementSection: View {
+    @Binding var draft: AppRuleDraft
+    var row: String?
+
+    var body: some View {
+        Section("Focus Border") {
+            Picker("Border Placement", selection: $draft.borderPlacement) {
+                Text("No Override").tag(BorderPlacement?.none)
+                Text("Above Window").tag(BorderPlacement?.some(.above))
+                Text("Below Window").tag(BorderPlacement?.some(.below))
+            }
+            .pickerStyle(.segmented)
+            .settingsField(.appRules, row: row, leaf: "borderPlacement")
+            SettingsCaption("No Override: another matching rule or Draw Border Above Windows decides.")
+            SettingsCaption(
+                "Above: the settled border draws above the window’s shadow. Webex may switch to its "
+                    + "floating mini window while the meeting is focused."
+            )
+            SettingsCaption(
+                "Below: the window’s shadow can dim the border. This keeps the border from triggering "
+                    + "Webex’s floating mini window."
+            )
+        }
+    }
+}
+
 struct RuleMinimumSizeSection: View {
     @Binding var draft: AppRuleDraft
     var row: String?
@@ -371,7 +401,7 @@ struct RuleMinimumSizeSection: View {
             if draft.minWidthEnabled {
                 HStack {
                     TextField("Width", value: $draft.minWidth, format: .number)
-                        .textFieldStyle(.roundedBorder)
+                        .textFieldStyle(.bordered)
                         .frame(width: 100)
                         .settingsField(.appRules, row: row, leaf: "minWidth")
                     Text("px")
@@ -384,7 +414,7 @@ struct RuleMinimumSizeSection: View {
             if draft.minHeightEnabled {
                 HStack {
                     TextField("Height", value: $draft.minHeight, format: .number)
-                        .textFieldStyle(.roundedBorder)
+                        .textFieldStyle(.bordered)
                         .frame(width: 100)
                         .settingsField(.appRules, row: row, leaf: "minHeight")
                     Text("px")
@@ -429,7 +459,7 @@ struct FocusedWindowInspectorView: View {
                     .buttonStyle(.borderedProminent)
                     .disabled(AppRuleDraft.guided(from: snapshot) == nil)
 
-                    DisclosureGroup("Advanced / Troubleshooting", isExpanded: $isTroubleshootingExpanded) {
+                    SettingsDisclosure("Advanced / Troubleshooting", isExpanded: $isTroubleshootingExpanded) {
                         VStack(alignment: .leading, spacing: 8) {
                             ScrollView(.vertical) {
                                 Text(snapshot.formattedDump())
@@ -444,7 +474,6 @@ struct FocusedWindowInspectorView: View {
                             }
                             .buttonStyle(.bordered)
                         }
-                        .padding(.top, 4)
                     }
                 } else {
                     SettingsCaption("No focused window is available for inspection.")

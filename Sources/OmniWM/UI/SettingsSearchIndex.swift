@@ -17,7 +17,9 @@ struct SettingsSearchEntry: Identifiable {
     }
 }
 
-enum SettingsSearchIndex {
+enum SettingsSearchIndex {}
+
+extension SettingsSearchIndex {
     private static let settings: [SettingsSearchEntry] = [
         setting("Saved Entries", section: .launcher),
         setting("App Folders", section: .launcher, anchor: "launcher-discovery"),
@@ -30,23 +32,32 @@ enum SettingsSearchIndex {
         setting("Enable Unified Search", section: .commandPalette),
         setting("Searched Modes", section: .commandPalette),
         setting("Clear Pick History", section: .commandPalette),
-        setting("Language", section: .general, anchor: "Language"),
-        setting("App Language", section: .general, anchor: "App Language"),
         setting("Startup", section: .general, anchor: "Startup"),
         setting("Start at Login", section: .general, anchor: "Start at Login"),
         setting("Open Login Items Settings...", section: .general, anchor: "Open Login Items Settings..."),
+        setting("Settings Window", section: .general, anchor: "Settings Window"),
+        setting("Tile Settings Window", section: .general, anchor: "Tile Settings Window"),
         setting("Updates", section: .general, anchor: "Updates"),
         setting("Check for Updates Automatically", section: .general, anchor: "Check for Updates Automatically"),
         setting("Check for Updates...", section: .general, anchor: "Check for Updates..."),
         setting("Appearance", section: .appearance, tab: "app", anchor: "Appearance"),
+        setting("Tab Rails", section: .appearance, tab: "app", anchor: "Tab Rails"),
+        setting("Tab Rail Position", section: .appearance, tab: "app", anchor: "Tab Rail Position"),
         setting("Show app icons in tab rails", section: .appearance, tab: "app", anchor: "Show app icons in tab rails"),
         setting("Enable Animations", section: .appearance, tab: "app", anchor: "Enable Animations"),
         setting("Slide Workspace Switches", section: .appearance, tab: "app", anchor: "Slide Workspace Switches"),
+        setting("Slide Direction", section: .appearance, tab: "app", anchor: "Slide Direction"),
         setting("Tiling Animation Speed", section: .appearance, tab: "app", anchor: "Tiling Animation Speed"),
         setting("Window Borders", section: .appearance, tab: "borders", anchor: "Window Borders"),
         setting("Enable Borders", section: .appearance, tab: "borders", anchor: "Enable Borders"),
         setting("Border Width", section: .appearance, tab: "borders", anchor: "Border Width"),
         setting("Border Color", section: .appearance, tab: "borders", anchor: "Border Color"),
+        setting(
+            "Draw Border Above Windows",
+            section: .appearance,
+            tab: "borders",
+            anchor: "Draw Border Above Windows"
+        ),
         setting(
             "Floating Window Border Color",
             section: .appearance,
@@ -67,6 +78,9 @@ enum SettingsSearchIndex {
         setting("Glow Radius", section: .appearance, tab: "borders", anchor: "Glow Radius"),
         setting("Glow Opacity", section: .appearance, tab: "borders", anchor: "Glow Opacity"),
         setting("Fade In Focus Border", section: .appearance, tab: "borders", anchor: "Fade In Focus Border"),
+        setting("Dim Inactive Windows", section: .appearance, tab: "borders", anchor: "Dim Inactive Windows"),
+        setting("Dim Toward", section: .appearance, tab: "borders", anchor: "Dim Toward"),
+        setting("Strength", section: .appearance, tab: "borders", anchor: "Strength"),
         setting("Fade Duration", section: .appearance, tab: "borders", anchor: "Fade In Focus Border"),
         setting("About", section: .appearance, tab: "borders", anchor: "About"),
         setting("Reset", section: .appearance, tab: "borders", anchor: "Reset"),
@@ -74,6 +88,9 @@ enum SettingsSearchIndex {
         setting("Status Bar", section: .menuBar, tab: "status", anchor: "Status Bar"),
         setting("Show OmniWM in Menu Bar", section: .menuBar, tab: "status", anchor: "Show OmniWM in Menu Bar"),
         setting("Show Workspace", section: .menuBar, tab: "status", anchor: "Show Workspace"),
+        setting("Workspace Pills", section: .menuBar, tab: "status", anchor: "Workspace Pills"),
+        setting("Show All Displays", section: .menuBar, tab: "status", anchor: "Show All Displays"),
+        setting("Show Workspace State Badges", section: .menuBar, tab: "status", anchor: "Show Workspace State Badges"),
         setting("Show Layout", section: .menuBar, tab: "status", anchor: "Show Layout"),
         setting("Use Workspace Number", section: .menuBar, tab: "status", anchor: "Use Workspace Number"),
         setting("Show Focused App", section: .menuBar, tab: "status", anchor: "Show Focused App"),
@@ -109,6 +126,12 @@ enum SettingsSearchIndex {
         setting("Infinite Loop Navigation", section: .layouts, tab: "niri", anchor: "Infinite Loop Navigation"),
         setting("Center Focused Column", section: .layouts, tab: "niri", anchor: "Center Focused Column"),
         setting("Always Center Single Column", section: .layouts, tab: "niri", anchor: "Always Center Single Column"),
+        setting(
+            "Show Previews at Shared Display Edges",
+            section: .layouts,
+            tab: "niri",
+            anchor: "Show Previews at Shared Display Edges"
+        ),
         setting("Keep Strip Ends on Screen", section: .layouts, tab: "niri", anchor: "Keep Strip Ends on Screen"),
         setting("Kept Sizes", section: .layouts, tab: "niri", anchor: "Kept Sizes"),
         setting("Keep Existing Window Sizes", section: .layouts, tab: "niri", anchor: "Keep Existing Window Sizes"),
@@ -162,6 +185,7 @@ enum SettingsSearchIndex {
         setting("Dwindle Layout", section: .layouts, tab: "dwindle", anchor: "Dwindle Layout"),
         setting("Smart Split", section: .layouts, tab: "dwindle", anchor: "Smart Split"),
         setting("Move to Root: Stable", section: .layouts, tab: "dwindle", anchor: "Move to Root: Stable"),
+        setting("Resize Increment", section: .layouts, tab: "dwindle", anchor: "Resize Increment"),
         setting("Default Split Ratio", section: .layouts, tab: "dwindle", anchor: "Default Split Ratio"),
         setting("Split Width Multiplier", section: .layouts, tab: "dwindle", anchor: "Split Width Multiplier"),
         setting("Single Window", section: .layouts, tab: "dwindle", anchor: "Dwindle Layout"),
@@ -172,6 +196,11 @@ enum SettingsSearchIndex {
         setting("Layout Algorithm", section: .workspaces, anchor: "Layout Algorithm"),
         setting("Wrap Around", section: .workspaces, anchor: "Wrap Around"),
         setting("Restore Windows of Reopened Apps", section: .workspaces, anchor: "Restore Windows of Reopened Apps"),
+        setting(
+            "Hide Scratchpad When I Focus Another Window",
+            section: .workspaces,
+            anchor: "Hide Scratchpad When I Focus Another Window"
+        ),
         setting("Delete Workspace", section: .workspaces, anchor: "Delete Workspace"),
         setting("Cancel", section: .workspaces, anchor: "Cancel"),
         setting("Display Name (optional)", section: .workspaces, anchor: "Display Name (optional)"),
@@ -226,6 +255,7 @@ enum SettingsSearchIndex {
         setting("macOS Gestures", section: .mouseTrackpad, tab: "trackpad", anchor: "macOS Gestures"),
         setting("Open Trackpad Settings", section: .mouseTrackpad, tab: "trackpad", anchor: "Open Trackpad Settings"),
         setting("Mouse Move & Resize", section: .mouseTrackpad, tab: "mouse", anchor: "Mouse Move & Resize"),
+        leftDragMoveSetting,
         rightDragResizeSetting,
         setting(
             "Dwindle Group Across Displays",
@@ -320,6 +350,13 @@ enum SettingsSearchIndex {
 }
 
 extension SettingsSearchIndex {
+    private static let leftDragMoveSetting = setting(
+        "Left-Drag Move Modifier",
+        section: .mouseTrackpad,
+        tab: "mouse",
+        anchor: "Left-Drag Move Modifier"
+    )
+
     private static let rightDragResizeSetting = setting(
         "Right-Drag Resize Modifier",
         section: .mouseTrackpad,

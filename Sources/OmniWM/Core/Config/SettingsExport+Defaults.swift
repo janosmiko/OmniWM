@@ -40,6 +40,7 @@ extension SettingsExport {
             preventSleepEnabled: false,
             updateChecksEnabled: true,
             ipcEnabled: false,
+            externalClaimsEnabled: false,
             gestures: Gestures.defaults(),
             statusBar: StatusBar.defaults(),
             statusMenu: StatusMenu.defaults(),
@@ -48,7 +49,9 @@ extension SettingsExport {
             animationSpeed: 1,
             clipboard: Clipboard.defaults(),
             quakeTerminal: QuakeTerminal.defaults(),
-            tabRailAppIcons: false
+            tabRailAppIcons: false,
+            tabRailMode: .reserved,
+            tabRailPosition: .left
         )
     }
 }
@@ -135,7 +138,8 @@ extension SettingsExport.Niri {
             keepStripEndsOnScreen: false,
             accordionPadding: 30,
             accordionAxis: .horizontal,
-            fillScreenOnResize: false
+            fillScreenOnResize: false,
+            showSharedEdgePreviews: false
         )
     }
 }
@@ -148,7 +152,8 @@ extension SettingsExport.Dwindle {
             splitWidthMultiplier: 1.0,
             singleWindowFit: .fullScreen,
             useGlobalGaps: true,
-            moveToRootStable: true
+            moveToRootStable: true,
+            resizeStepPercent: BuiltInSettingsDefaults.dwindleResizeStepPercent
         )
     }
 }
@@ -206,7 +211,9 @@ extension SettingsExport.Borders {
             gradient: nil,
             glow: nil,
             floatingColor: nil,
-            floatingDarkColor: nil
+            floatingDarkColor: nil,
+            aboveWindows: false,
+            inactiveWindowDimming: .default
         )
     }
 }
@@ -244,6 +251,7 @@ extension SettingsExport.HiddenBar {
         Self(
             enabled: true,
             hiddenBundleIDs: [],
+            nativeMenuBundleIDs: [],
             rehideIntervalSeconds: 5
         )
     }

@@ -64,6 +64,7 @@ typedef enum omni_status {
 #define OMNI_NODE_BEHAVIOR_INPUT_READ_ONLY 0x100u
 #define OMNI_NODE_BEHAVIOR_INPUT_NO_WRAP 0x200u
 #define OMNI_NODE_MARQUEE 0x400u
+#define OMNI_NODE_BEHAVIOR_NO_FONT_SMOOTHING 0x800u
 #define OMNI_NODE_ALIGN_SHIFT 4u
 #define OMNI_NODE_ALIGN_MASK 0xF0u
 #define OMNI_ACTION_HISTORY 4u
@@ -301,6 +302,8 @@ typedef struct omni_config_span {
 typedef struct omni_config_word {
     omni_config_span text;
     uint64_t selector;
+    double number;
+    bool numeric;
 } omni_config_word;
 
 typedef uint32_t (*omni_settings_field)(void *context, uint32_t parent, omni_config_span key,
@@ -360,6 +363,7 @@ typedef void (*omni_settings_table)(void *context, const uint8_t *json, size_t l
 #define OMNI_CONFIG_READ_RULES (1u << 22)
 #define OMNI_CONFIG_READ_SHELL (1u << 23)
 #define OMNI_CONFIG_READ_MARKS (1u << 24)
+#define OMNI_CONFIG_READ_INACTIVE_DIMMING (1u << 25)
 
 #define OMNI_CONFIG_SECTION_TRUNCATED 1u
 #define OMNI_CONFIG_SECTION_FRAMES 2u
@@ -427,6 +431,9 @@ typedef void (*omni_settings_table)(void *context, const uint8_t *json, size_t l
 #define OMNI_CONFIG_SHELL_STATE_LOADED 1u
 #define OMNI_CONFIG_SHELL_STATE_FAILED 2u
 #define OMNI_CONFIG_SHELL_STATE_FALLBACK 3u
+#define OMNI_CONFIG_SECTION_INACTIVE_DIMMING 70u
+#define OMNI_CONFIG_DIMMING_ENABLED 1u
+#define OMNI_CONFIG_DIMMING_LIGHT 2u
 #define OMNI_CONFIG_RULE_ASSIGN_ALL_PRESENT 1u
 #define OMNI_CONFIG_RULE_ASSIGN_ALL 2u
 #define OMNI_CONFIG_RULE_INITIAL_SPAN 4u
@@ -435,6 +442,8 @@ typedef void (*omni_settings_table)(void *context, const uint8_t *json, size_t l
 #define OMNI_CONFIG_RULE_SCRATCHPAD 32u
 #define OMNI_CONFIG_RULE_VALID 64u
 #define OMNI_CONFIG_RULE_PASS_THROUGH 128u
+#define OMNI_CONFIG_RULE_EXEMPT_PRESENT 1u
+#define OMNI_CONFIG_RULE_EXEMPT 2u
 #define OMNI_CONFIG_DWINDLE_SPLIT 0u
 #define OMNI_CONFIG_DWINDLE_LEAF 1u
 #define OMNI_CONFIG_DWINDLE_HORIZONTAL 0u
@@ -616,6 +625,7 @@ typedef bool (*omni_config_shell_control_callback)(void *context, const omni_con
 typedef struct omni_config_binding_options {
     omni_config_span mode_key;
     omni_config_span mode;
+    omni_config_span label;
     uint32_t reads;
     bool repeat_while_held;
     bool on_release;

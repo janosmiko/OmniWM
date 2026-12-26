@@ -163,7 +163,10 @@ extension MouseEventHandler {
         if controller.layoutRefreshController.workspaceSwipe.update(
             cumulative: cumulative,
             timestamp: timestamp
-        ) { return }
+        ) {
+            state.workspaceSwipeFired = true
+            return
+        }
         handleWorkspaceSwipeFrame(axis: axis, cumulative: cumulative, monitorId: monitorId)
     }
 
@@ -402,7 +405,7 @@ extension MouseEventHandler {
         guard let liveOffset = driver.liveViewOffset(in: wsId, semanticOffset: semanticOffset) else { return }
         controller.workspaceManager.withNiriViewportState(for: wsId) { vstate in
             vstate.jumpOffset(to: liveOffset)
-            vstate.viewOffsetToRestore = nil
+            vstate.fullscreenViewportRestore = nil
             vstate.activatePrevColumnOnRemoval = nil
         }
         if requestRelayout {

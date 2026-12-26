@@ -22,7 +22,7 @@ extension NiriLayoutEngine {
             )
             return
         }
-        let exclusionsChanged = projectionExclusions(in: workspaceId) != excludedTokens
+        let previous = projectionExclusions(in: workspaceId)
         let wasSingleWindow = singleWindowLayoutContext(in: workspaceId) != nil
         defer { clearManualSpanOverridesOnSingleWindowEntry(in: workspaceId, wasSingleWindow: wasSingleWindow) }
         if excludedTokens.isEmpty {
@@ -31,9 +31,15 @@ extension NiriLayoutEngine {
             excludedTokensByWorkspace[workspaceId] = excludedTokens
         }
         guard let root = root(for: workspaceId) else { return }
-        if exclusionsChanged {
+        if previous != excludedTokens {
             for column in root.columns {
                 column.invalidateAxisSolveInputs()
+                if renderStyle.tabIndicatorEdge == .top, column.isTabbed, column.windowNodeCount > 1,
+                   hasMultipleProjectedWindows(column, in: workspaceId, excluding: previous)
+                   != hasMultipleProjectedWindows(column, in: workspaceId, excluding: excludedTokens)
+                {
+                    column.invalidateCachedPrimarySpan(orientation: .vertical)
+                }
             }
         }
         for window in root.allWindows where excludedTokens.contains(window.token) {
@@ -281,7 +287,7 @@ extension NiriLayoutEngine {
         let includesAllWindows = if let fullMembership {
             fullMembership
         } else {
-            windows.count == column.windowNodes.count
+            windows.count == column.windowNodeCount
         }
         if includesAllWindows, !column.isTabbed || windows.count > 1 {
             return orientation == .horizontal ? column.cachedWidth : column.cachedHeight

@@ -37,13 +37,6 @@ extension WindowModel {
             model.entry(forWindowId: windowId)
         }
 
-        func entry(
-            forWindowId windowId: Int,
-            inVisibleWorkspaces visibleIds: Set<WorkspaceDescriptor.ID>
-        ) -> WindowState? {
-            model.entry(forWindowId: windowId, inVisibleWorkspaces: visibleIds)
-        }
-
         func entries(forPid pid: pid_t) -> [WindowState] {
             model.entries(forPid: pid)
         }
@@ -121,6 +114,10 @@ extension WindowModel {
 
         func containsEntry(where predicate: (borrowing WindowState) -> Bool) -> Bool {
             model.containsEntry(where: predicate)
+        }
+
+        func forEachEntry<Visitor>(_ visitor: inout Visitor, _ visit: (inout Visitor, borrowing WindowState) -> Void) {
+            model.forEachEntry(&visitor, visit)
         }
 
         func reconcileWindowSnapshots() -> [ReconcileWindowSnapshot] {
@@ -210,6 +207,21 @@ extension WindowModel {
 }
 
 extension WindowModel {
+    static func visitEntries<Visitor>(
+        _ entries: inout [WindowToken: WindowState],
+        _ visitor: inout Visitor,
+        _ visit: (inout Visitor, borrowing WindowState) -> Void
+    ) {
+        func visitEntry(_ entry: inout WindowState) {
+            visit(&visitor, entry)
+        }
+        var index = entries.startIndex
+        while index != entries.endIndex {
+            visitEntry(&entries.values[index])
+            entries.formIndex(after: &index)
+        }
+    }
+
     static func scanStandardWindowTokens(
         _ entries: inout [WindowToken: WindowState], into tokens: inout [WindowToken]
     ) {

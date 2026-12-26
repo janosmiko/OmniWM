@@ -15,6 +15,10 @@ extension ViewportState {
         centerMode: CenterFocusedColumn = .never,
         alwaysCenterSingleColumn: Bool = false
     ) {
+        explicitAlignment = nil
+        if currentOffset != Double(viewOffset) || projectedOffset != Double(viewOffset) {
+            fullscreenViewportRestore = nil
+        }
         guard !columns.isEmpty else {
             endGestureWithoutSnap(currentOffset: currentOffset)
             return
@@ -86,7 +90,7 @@ extension ViewportState {
         let previousActiveColumnIndex = activeColumnIndex
         activeColumnIndex = result.columnIndex
         if previousActiveColumnIndex != result.columnIndex {
-            viewOffsetToRestore = nil
+            fullscreenViewportRestore = nil
         }
 
         let snapTargetOffset = result.viewPos - Double(newContainerPosition)
@@ -102,12 +106,9 @@ extension ViewportState {
         let restoresEdgePeeks = geometry.areas.edgePeeks != nil
             && columns.indices.contains(result.columnIndex)
             && columns[result.columnIndex].effectiveSizingMode == .normal
-        let targetOffset = !restoresEdgePeeks ? snappedOffset : Double(viewStartRestoringEdgePeeks(
+        let targetOffset = !restoresEdgePeeks ? snappedOffset : Double(geometry.areas.gestureViewStart(
             newContainerPosition + CGFloat(snappedOffset),
-            columns: columns,
-            areas: geometry.areas,
-            gap: geometry.gap,
-            sizeKeyPath: geometry.sizeKeyPath
+            focusedIndex: result.columnIndex, columns: columns, gap: geometry.gap
         ) - newContainerPosition)
 
         guard motion.animationsEnabled else {
@@ -346,7 +347,8 @@ extension ViewportState {
             mode: mode
         )
         let offset = if geometry.isCentering {
-            geometry.areas.centeredOffset(
+            geometry.areas.alignedOffset(
+                .center,
                 currentViewStart: currentViewStart,
                 target: target,
                 gap: geometry.gap
@@ -410,7 +412,7 @@ extension ViewportState {
         let offsetDelta = oldActivePosition - newActivePosition
 
         if activeColumnIndex != preserved.normalizedActiveColumn {
-            viewOffsetToRestore = nil
+            fullscreenViewportRestore = nil
         }
         activeColumnIndex = preserved.normalizedActiveColumn
 
@@ -445,6 +447,6 @@ extension ViewportState {
     private mutating func endGestureWithoutSnap(currentOffset: Double) {
         jumpOffset(to: CGFloat(currentOffset))
         activatePrevColumnOnRemoval = nil
-        viewOffsetToRestore = nil
+        fullscreenViewportRestore = nil
     }
 }

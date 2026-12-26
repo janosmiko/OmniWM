@@ -15,7 +15,7 @@ struct RuleApplicationSection: View {
     var body: some View {
         Section("Application") {
             TextField("Bundle ID", text: $draft.bundleId)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.bordered)
                 .settingsField(.appRules, row: row, leaf: "bundleId")
             if let error = draft.bundleIdError {
                 Text(error)
@@ -28,7 +28,7 @@ struct RuleApplicationSection: View {
                 isPickerPresented = true
             }
             .buttonStyle(.bordered)
-            .popover(isPresented: $isPickerPresented, arrowEdge: .bottom) {
+            .popover(isPresented: $isPickerPresented, arrowEdge: .bottom) { [runningApps] in
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Running Apps")
                         .font(.headline)
@@ -67,7 +67,7 @@ struct RuleApplicationSection: View {
                 } label: {
                     Label(
                         "Use current size: \(Int(windowSize.width)) × \(Int(windowSize.height)) px",
-                        systemImage: "arrow.down.doc"
+                        systemImage: "arrow.down.document"
                     )
                 }
                 .buttonStyle(.bordered)
@@ -78,7 +78,7 @@ struct RuleApplicationSection: View {
                 .settingsField(.appRules, row: row, leaf: "appNameSubstring")
             if draft.appNameMatcherEnabled {
                 TextField("App name contains, e.g. Preview", text: $draft.appNameSubstring)
-                    .textFieldStyle(.roundedBorder)
+                    .textFieldStyle(.bordered)
                     .settingsField(.appRules, row: row, leaf: "appNameSubstring")
             }
 

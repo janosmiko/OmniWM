@@ -105,6 +105,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let runtimeState = RuntimeStateStore(directory: OmniWMStoragePaths.live.stateDirectory)
         runtimeStateStore = runtimeState
+        InactiveWindowDimmer.recover(runtimeState)
         let windowController = LaunchPermissionsWindowController(runtimeState: runtimeState)
         guard windowController.needsPrompt else {
             finishBootstrap(runtimeState: runtimeState)
@@ -154,6 +155,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         controller.workspaceBarManager.menuBarHold = menuBarHold
         controller.workspaceBarManager.installNativeObservers()
         controller.applyPersistedSettings(settings)
+        controller.surfaceReconciler.replayInactiveDimmingRecords()
         controller.shellAppCatalog.startObserving()
         startSystemPreferenceObservation(controller)
         let cliManager = AppCLIManager()
@@ -207,6 +209,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         let configDirectory = settings.settingsFileURL.deletingLastPathComponent()
         ConfigAuthoringFiles.install(in: configDirectory)
         controller.startConfigScript(at: configDirectory.appendingPathComponent(ConfigScriptController.fileName))
+        settings.onExternalClaimsChanged = { [weak controller] in
+            controller?.serviceLifecycleManager.updateExternalClaims()
+        }
+        controller.serviceLifecycleManager.checkExternalClaimsAtLaunch()
         settings.onIPCEnabledChanged = { [weak self, weak controller] isEnabled in
             guard let self, let controller else { return }
             do {

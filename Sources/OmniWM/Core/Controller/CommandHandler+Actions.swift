@@ -42,8 +42,8 @@ extension CommandHandler {
             controller.niriLayoutHandler.focusColumnLastInNiri()
         case let .column(index):
             controller.niriLayoutHandler.focusColumnInNiri(index: index)
-        case .centerColumn:
-            controller.niriLayoutHandler.centerColumn()
+        case let .alignColumn(alignment):
+            return controller.niriLayoutHandler.alignColumn(alignment) ? .executed : .noChange
         case .centerVisibleColumns:
             controller.niriLayoutHandler.centerVisibleColumns()
         }
@@ -199,13 +199,13 @@ extension CommandHandler {
         case .upOrToWorkspaceUp:
             controller.niriLayoutHandler.moveWindowOrToAdjacentWorkspace(direction: .up, widening: &changeStart)
         case .consumeOrExpelLeft:
-            controller.niriLayoutHandler.consumeOrExpelWindow(direction: .left)
+            return controller.niriLayoutHandler.consumeOrExpelWindow(direction: .left) ? .executed : .noChange
         case .consumeOrExpelRight:
-            controller.niriLayoutHandler.consumeOrExpelWindow(direction: .right)
+            return controller.niriLayoutHandler.consumeOrExpelWindow(direction: .right) ? .executed : .noChange
         case .consumeIntoColumn:
-            controller.niriLayoutHandler.consumeWindowIntoColumn()
+            return controller.niriLayoutHandler.consumeWindowIntoColumn() ? .executed : .noChange
         case .expelFromColumn:
-            controller.niriLayoutHandler.expelWindowFromColumn()
+            return controller.niriLayoutHandler.expelWindowFromColumn() ? .executed : .noChange
         }
         return .executed
     }
@@ -300,6 +300,8 @@ extension CommandHandler {
             layoutHandler(as: LayoutSizable.self)?.balanceSizes()
         case let .setVisibleContainers(count):
             return controller.setVisibleContainerCount(count) ? .executed : .noChange
+        case let .setCenterFocusedColumn(mode):
+            return controller.setCenterFocusedColumn(mode)
         case .undo:
             stepLayoutHistory(undo: true, controller: controller)
         case .redo:

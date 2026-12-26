@@ -35,7 +35,26 @@ extension NiriLayoutEngine {
     }
 
     func tabContentInset(for column: NiriContainer) -> CGFloat {
-        column.isTabbed ? renderStyle.tabIndicatorWidth : 0
+        column.isTabbed && renderStyle.tabIndicatorEdge == .left ? renderStyle.tabIndicatorWidth : 0
+    }
+
+    func tabHeightInset(for column: NiriContainer) -> CGFloat {
+        guard renderStyle.tabIndicatorEdge == .top, column.isTabbed, column.windowNodeCount > 1 else { return 0 }
+        if !excludedTokensByWorkspace.isEmpty || liveColumnMove?.heldTabs.isEmpty == false,
+           let root = column.parent as? NiriRoot,
+           !hasMultipleProjectedWindows(
+               column,
+               in: root.workspaceId,
+               excluding: projectionExclusions(in: root.workspaceId)
+           )
+        {
+            return 0
+        }
+        return renderStyle.tabIndicatorWidth
+    }
+
+    func tabPrimaryInset(for column: NiriContainer, orientation: Monitor.Orientation) -> CGFloat {
+        orientation == .horizontal ? tabContentInset(for: column) : tabHeightInset(for: column)
     }
 
     func isViewportAnchor(
@@ -58,7 +77,8 @@ extension NiriLayoutEngine {
         context: NiriInteractionContext,
         state: inout ViewportState,
         recoversSettledCoverage: Bool = true,
-        rechecksObservedWidth: Bool = false
+        rechecksObservedWidth: Bool = false,
+        readySharedEdgeTokens: borrowing Set<WindowToken>? = nil
     ) {
         cancelInteractiveResize(for: column, in: context.workspaceId)
 
@@ -95,7 +115,8 @@ extension NiriLayoutEngine {
         if recoversSettledCoverage {
             recoverSettledCoverage(
                 context: context,
-                state: &state
+                state: &state,
+                readySharedEdgeTokens: readySharedEdgeTokens
             )
         }
     }
@@ -125,7 +146,8 @@ extension NiriLayoutEngine {
             newHeight: column.resolvedHeightPixels(
                 newHeight,
                 availableSpan: context.workingFrame.height,
-                gaps: context.gaps
+                gaps: context.gaps,
+                contentInset: tabHeightInset(for: column)
             ),
             clock: animationClock,
             config: context.motion.scaled(windowMovementAnimationConfig),
@@ -145,16 +167,19 @@ extension NiriLayoutEngine {
         context: NiriInteractionContext,
         state: inout ViewportState
     ) {
+        let contentInset = tabHeightInset(for: column)
         let currentHeight = column.currentHeightForSizing(
             workingAreaHeight: context.workingFrame.height,
-            gaps: context.gaps
+            gaps: context.gaps,
+            contentInset: contentInset
         )
         let nextIndex = column.nextHeightPresetIndex(
             forwards: forwards,
             currentHeight: currentHeight,
             presets: presetContainerPrimarySpans,
             availableSpan: context.workingFrame.height,
-            gaps: context.gaps
+            gaps: context.gaps,
+            contentInset: contentInset
         )
 
         let newHeight = NiriSizeChange(presetContainerPrimarySpans[nextIndex]).primarySpanSpec(
@@ -190,16 +215,19 @@ extension NiriLayoutEngine {
             )
         }
         let previousActivePosition = activePosition(in: state)
+        let contentInset = tabHeightInset(for: column)
         let previousHeight = column.currentHeightForSizing(
             workingAreaHeight: context.workingFrame.height,
-            gaps: context.gaps
+            gaps: context.gaps,
+            contentInset: contentInset
         )
         cancelInteractiveResize(for: column, in: context.workspaceId)
         let effectiveHeight = column.toggleFullHeightSpec()
         let newHeight = column.resolvedHeightPixels(
             effectiveHeight,
             availableSpan: context.workingFrame.height,
-            gaps: context.gaps
+            gaps: context.gaps,
+            contentInset: contentInset
         )
 
         guard abs(newHeight - previousHeight) > 0.001 else { return }
@@ -232,7 +260,8 @@ extension NiriLayoutEngine {
         forwards: Bool,
         context: NiriInteractionContext,
         state: inout ViewportState,
-        fillsScreen: Bool = false
+        fillsScreen: Bool = false,
+        readySharedEdgeTokens: borrowing Set<WindowToken>? = nil
     ) {
         assertSanctionedMutation()
         guard !presetContainerPrimarySpans.isEmpty else { return }
@@ -277,7 +306,8 @@ extension NiriLayoutEngine {
             presetIndex: nextIdx,
             context: context,
             state: &state,
-            rechecksObservedWidth: true
+            rechecksObservedWidth: true,
+            readySharedEdgeTokens: readySharedEdgeTokens
         )
     }
 
@@ -287,7 +317,8 @@ extension NiriLayoutEngine {
         presetIndex: Int?,
         context: NiriInteractionContext,
         state: inout ViewportState,
-        rechecksObservedWidth: Bool = false
+        rechecksObservedWidth: Bool = false,
+        readySharedEdgeTokens: borrowing Set<WindowToken>? = nil
     ) {
         assertSanctionedMutation()
         beginManualPrimarySpanResize(column, in: context.workspaceId, orientation: context.orientation)
@@ -295,7 +326,7 @@ extension NiriLayoutEngine {
         case .horizontal:
             applyColumnWidth(
                 column, width: span, presetIndex: presetIndex, context: context, state: &state,
-                rechecksObservedWidth: rechecksObservedWidth
+                rechecksObservedWidth: rechecksObservedWidth, readySharedEdgeTokens: readySharedEdgeTokens
             )
         case .vertical:
             applyContainerHeight(column, height: span, context: context, state: &state)
@@ -360,7 +391,8 @@ extension NiriLayoutEngine {
         change: NiriSizeChange,
         context: NiriInteractionContext,
         state: inout ViewportState,
-        fillsScreen: Bool = false
+        fillsScreen: Bool = false,
+        readySharedEdgeTokens: borrowing Set<WindowToken>? = nil
     ) {
         assertSanctionedMutation()
         beginManualPrimarySpanResize(column, in: context.workspaceId, orientation: context.orientation)
@@ -369,7 +401,7 @@ extension NiriLayoutEngine {
             ? (column.isFullWidth ? .proportion(1) : column.width)
             : (column.isFullHeight ? .proportion(1) : column.height)
         let axisSpan = horizontal ? context.workingFrame.width : context.workingFrame.height
-        let contentInset = horizontal ? tabContentInset(for: column) : 0
+        let contentInset = tabPrimaryInset(for: column, orientation: context.orientation)
         let currentPixels: CGFloat
         if case .adjustProportion = change, currentSpec.isProportion {
             currentPixels = column.resolvedPrimarySpan(
@@ -388,7 +420,11 @@ extension NiriLayoutEngine {
                 contentInset: contentInset
             )
         } else {
-            currentPixels = column.currentHeightForSizing(workingAreaHeight: axisSpan, gaps: context.gaps)
+            currentPixels = column.currentHeightForSizing(
+                workingAreaHeight: axisSpan,
+                gaps: context.gaps,
+                contentInset: contentInset
+            )
         }
         let newSpan = change.primarySpanSpec(
             currentPixels: currentPixels,
@@ -399,7 +435,10 @@ extension NiriLayoutEngine {
             return
         }
         if horizontal {
-            applyColumnWidth(column, width: newSpan, presetIndex: nil, context: context, state: &state)
+            applyColumnWidth(
+                column, width: newSpan, presetIndex: nil, context: context, state: &state,
+                readySharedEdgeTokens: readySharedEdgeTokens
+            )
         } else {
             applyContainerHeight(column, height: newSpan, context: context, state: &state)
         }
@@ -409,7 +448,8 @@ extension NiriLayoutEngine {
         _ column: NiriContainer,
         context: NiriInteractionContext,
         state: inout ViewportState,
-        restoresViewport: Bool = true
+        restoresViewport: Bool = true,
+        readySharedEdgeTokens: borrowing Set<WindowToken>? = nil
     ) {
         assertSanctionedMutation()
         beginManualPrimarySpanResize(column, in: context.workspaceId, orientation: context.orientation)
@@ -452,7 +492,8 @@ extension NiriLayoutEngine {
         ensureContainerSelectionVisible(column, context: context, state: &state)
         recoverSettledCoverage(
             context: context,
-            state: &state
+            state: &state,
+            readySharedEdgeTokens: readySharedEdgeTokens
         )
     }
 }

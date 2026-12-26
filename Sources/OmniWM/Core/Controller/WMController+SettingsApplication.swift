@@ -32,7 +32,7 @@ extension WMController {
         setGapSize(settings.gaps.size, publishChange: false)
 
         applyPersistedLayoutSettings(settings)
-        setTabRailAppIcons(settings.tabRailAppIcons, persist: false)
+        applyTabRailInset()
 
         updateWorkspaceConfig()
         updateMonitorOrientations()
@@ -58,6 +58,7 @@ extension WMController {
         updateHiddenBarSettings()
         _ = syncMouseWarpPolicy()
 
+        serviceLifecycleManager.updateExternalClaims()
         if startServices {
             setEnabled(true)
         }
@@ -88,19 +89,55 @@ extension WMController {
     }
 
     var tabRailStyle: TabRailStyle {
-        TabRailStyle(appIcons: settings.tabRailAppIcons)
+        TabRailStyle(
+            appIcons: settings.tabRailAppIcons,
+            position: settings.tabRailPositionUntracked
+        )
     }
 
-    func setTabRailAppIcons(_ enabled: Bool, persist: Bool = true) {
-        if persist, settings.tabRailAppIcons != enabled {
+    var effectiveTabRailMode: TabRailMode {
+        settings.tabRailModeUntracked.effective(at: settings.tabRailPositionUntracked)
+    }
+
+    var tabRailReservedWidth: CGFloat {
+        tabRailReservedWidth(for: tabRailStyle)
+    }
+
+    func tabRailReservedWidth(for style: TabRailStyle) -> CGFloat {
+        effectiveTabRailMode.reservedWidth(for: style)
+    }
+
+    func setTabRailAppIcons(_ enabled: Bool) {
+        if settings.tabRailAppIcons != enabled {
             settings.tabRailAppIcons = enabled
             guard settings.tabRailAppIcons == enabled else { return }
         }
+        applyTabRailInset()
+    }
 
-        let width = TabRailStyle(appIcons: enabled).reservedWidth
+    func setTabRailPosition(_ position: TabRailPosition) {
+        if settings.tabRailPosition != position {
+            settings.tabRailPosition = position
+            guard settings.tabRailPosition == position else { return }
+        }
+        applyTabRailInset()
+    }
+
+    func setTabRailMode(_ mode: TabRailMode) {
+        if settings.tabRailMode != mode {
+            settings.tabRailMode = mode
+            guard settings.tabRailMode == mode else { return }
+        }
+        applyTabRailInset()
+    }
+
+    private func applyTabRailInset() {
+        let style = tabRailStyle
+        let width = tabRailReservedWidth(for: style)
         workspaceManager.withEngineMutationScope {
-            niriEngine?.updateTabIndicatorWidth(width, motion: motionPolicy.snapshot())
+            niriEngine?.updateTabIndicator(width: width, edge: style.edge, motion: motionPolicy.snapshot())
             dwindleEngine?.tabRailWidth = width
+            dwindleEngine?.tabRailEdge = style.edge
         }
         workspaceManager.invalidateAllLayouts()
         layoutRefreshController.requestRelayout(reason: .layoutConfigChanged)

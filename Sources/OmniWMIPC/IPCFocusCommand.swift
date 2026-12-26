@@ -25,8 +25,10 @@ extension IPCFocusCommand {
              .windowOrWorkspaceRight,
              .columnFirst,
              .columnLast,
-             .centerColumn,
-             .centerVisibleColumns:
+             .centerVisibleColumns,
+             .alignColumnLeft,
+             .alignColumnCenter,
+             .alignColumnRight:
             break
         }
     }

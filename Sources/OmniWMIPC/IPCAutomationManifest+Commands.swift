@@ -42,6 +42,9 @@ extension IPCAutomationManifest {
         case .resizeAxis: .resizeAxis
         case .resizeOperation: .resizeOperation
         case .sizeChange: .sizeChange
+        case .switchState: .switchState
+        case .dimmingDirection: .dimmingDirection
+        case .dimmingStrength: .dimmingStrength
         case .workspaceNumber:
             switch command {
             case .workspace(.switchSlot),
@@ -68,8 +71,10 @@ extension IPCAutomationManifest {
         .focus(.column): "Focus a Niri column by one-based index.",
         .focus(.columnFirst): "Focus the first Niri column.",
         .focus(.columnLast): "Focus the last Niri column.",
-        .focus(.centerColumn): "Center the focused Niri column without changing focus.",
         .focus(.centerVisibleColumns): "Center the current block of fully visible Niri columns in the viewport.",
+        .focus(.alignColumnLeft): "Move the focused Niri column to the left edge of the viewport, or the bottom of a vertical strip, without changing focus.",
+        .focus(.alignColumnCenter): "Center the focused Niri column without changing focus.",
+        .focus(.alignColumnRight): "Move the focused Niri column to the right edge of the viewport, or the top of a vertical strip, without changing focus.",
         .windowMovement(.spatial): "Move with layout-aware consume/expel or Dwindle join/extract behavior.",
         .windowMovement(.down): "Reorder the focused window down by one without wrapping within its Niri column or Dwindle group.",
         .windowMovement(.up): "Reorder the focused window up by one without wrapping within its Niri column or Dwindle group.",
@@ -115,6 +120,9 @@ extension IPCAutomationManifest {
         .sizing(.setWindowPrimarySpan): "Set or adjust the focused Niri window primary span.",
         .sizing(.setWindowSecondarySpan): "Set or adjust the focused Niri window secondary span.",
         .sizing(.setVisibleContainers): "Set how many Niri columns fit on screen, or 0 for Off, as the Visible Containers setting does.",
+        .sizing(.setCenterFocusedColumnNever): "Set the global Center Focused Column setting to Never.",
+        .sizing(.setCenterFocusedColumnAlways): "Set the global Center Focused Column setting to Always.",
+        .sizing(.setCenterFocusedColumnOnOverflow): "Set the global Center Focused Column setting to On Overflow.",
         .swapWorkspaceWithMonitor: "Swap the active workspace with the active workspace on an adjacent monitor.",
         .dwindle(.balanceSizes): "Balance layout sizes in the active workspace.",
         .dwindle(.moveToRoot): "Move the selected Dwindle window to the root split.",
@@ -143,6 +151,10 @@ extension IPCAutomationManifest {
         .workspaceLayout(.toggle): "Toggle the current workspace between Niri and Dwindle.",
         .workspaceLayout(.set): "Set the current workspace layout explicitly.",
         .workspaceLayout(.toggleAccordion): "Toggle the accordion layout for the current Niri workspace.",
+        .inactiveDimming(.toggle): "Turn Dim Inactive Windows on or off and save the setting.",
+        .inactiveDimming(.set): "Turn Dim Inactive Windows on or off explicitly and save the setting.",
+        .inactiveDimming(.setDirection): "Set whether Dim Inactive Windows darkens or lightens inactive windows, and save it.",
+        .inactiveDimming(.setStrength): "Set the Dim Inactive Windows strength from 0 to 1, and save it.",
         .fullscreen(.managed): "Toggle OmniWM-managed fullscreen.",
         .fullscreen(.native): "Toggle native macOS fullscreen.",
         .presentation(.overview): "Toggle the overview surface.",

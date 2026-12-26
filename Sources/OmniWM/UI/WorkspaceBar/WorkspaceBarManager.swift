@@ -40,7 +40,6 @@ final class WorkspaceBarManager {
     var menuMonitorId: Monitor.ID?
     var renameMonitorId: Monitor.ID?
     let dragController = WorkspaceBarDragController()
-    var autoHideTargets: [WorkspaceBarAutoHideTarget] = []
     var autoHideState = WorkspaceBarAutoHideState()
     let autoHideDelays = WorkspaceBarAutoHideDelays()
     var topEdgeState = WorkspaceBarTopEdgeState()
@@ -87,8 +86,9 @@ final class WorkspaceBarManager {
     let shellSessionToken = UUID().uuidString
     var shellPreview: ShellPreview?
     var shellDrag = ShellDragState()
-    var shellHiddenBarBitmaps: Set<String> = []
-    var retiredShellHiddenBarBitmaps: Set<String> = []
+    var shellHiddenBarBitmaps = ShellBitmapSet()
+    var statusItemBridge: StatusItemBridgeController?
+    var statusItemBitmaps = ShellBitmapSet()
     var menuBarHold: MenuBarAutohideHold?
     var bannerWatcher: NativeNotificationBannerWatcher?
 
@@ -135,6 +135,9 @@ final class WorkspaceBarManager {
         menuBarHiddenByShellBars = anyBarRequestsMenuBarAutohide(bars, controller: controller, settings: settings)
         let shellHostWasRunning = shellHost != nil
         prepareShell(for: bars, settings: settings)
+        for bar in bars {
+            shellHost?.setBar(on: bar.monitor.id, hidden: !bar.visible)
+        }
         if (shellHost != nil) != shellHostWasRunning {
             let settledMenuBarHidden = anyBarRequestsMenuBarAutohide(bars, controller: controller, settings: settings)
             if settledMenuBarHidden != menuBarHiddenByShellBars {
@@ -280,8 +283,11 @@ final class WorkspaceBarManager {
     func cleanup(keepingShell: Bool = false) {
         autoHideDelays.cancelAll()
         topEdgeDelays.cancelAll()
-        autoHideTargets = []
         topEdgeMonitors = []
+        if !autoHideState.targets.isEmpty {
+            autoHideState.replaceTargets([])
+            controller?.pointerEdgeBarrier.publishBarRevealTargets([])
+        }
         handleAutoHideMouseMoved(at: .zero)
         controller?.mouseEventHandler.reconcileMouseMoveSubscription()
         notificationBadgeTargetsByMonitor.removeAll()
@@ -301,6 +307,7 @@ final class WorkspaceBarManager {
         syncNotificationBadges()
         menuBarOverflow?.setActive(false)
         bannerWatcher?.setActive(false)
+        statusItemBridge?.session.cancel()
         menuBarHold?.update(hiding: false)
     }
 
@@ -330,7 +337,9 @@ final class WorkspaceBarManager {
             if instance.model.zones != zones {
                 instance.model.zones = zones
             }
-            instance.primary.applyFrame(frame, using: frameApplier)
+            instance.primary.applyFrame(
+                frame, fittingWidth: snapshot.orientation.isVertical ? 0 : length, using: frameApplier
+            )
         }
         if !resolved.systemStatsButton {
             closeShellSystemStats(on: instance.monitorId)
@@ -460,12 +469,20 @@ extension WorkspaceBarManager {
         instance: WorkspaceBarInstance
     ) {
         updateIslandView(instance.primary, model: instance.model, slice: .active, monitorId: instance.monitorId)
-        instance.primary.applyFrame(split.activeFrame, using: frameApplier)
+        instance.primary.applyFrame(
+            split.activeFrame,
+            fittingWidth: instance.measuredLength(for: instance.model.snapshot, slice: .active),
+            using: frameApplier
+        )
         if let secondaryFrame = split.secondaryFrame,
            let secondary = instance.secondary ?? makeSecondaryPanel(for: instance, resolved: resolved)
         {
             updateIslandView(secondary, model: instance.model, slice: .secondary, monitorId: instance.monitorId)
-            secondary.applyFrame(secondaryFrame, using: frameApplier)
+            secondary.applyFrame(
+                secondaryFrame,
+                fittingWidth: instance.measuredLength(for: instance.model.snapshot, slice: .secondary),
+                using: frameApplier
+            )
             instance.secondary = secondary
         } else {
             removeSecondaryPanel(from: instance)

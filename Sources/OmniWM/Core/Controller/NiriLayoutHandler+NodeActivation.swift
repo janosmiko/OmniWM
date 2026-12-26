@@ -35,7 +35,7 @@ extension NiriLayoutHandler {
            || (options.ensureVisible && !options.preserveViewportAnchor)
         {
             if state.activeColumnIndex != 0 || state.viewOffset != 0
-                || state.activatePrevColumnOnRemoval != nil || state.viewOffsetToRestore != nil
+                || state.activatePrevColumnOnRemoval != nil || state.fullscreenViewportRestore != nil
             {
                 resetViewportForSingleWindowFit(state: &state)
             }
@@ -151,7 +151,11 @@ extension NiriLayoutHandler {
             )
         case .vertical:
             for column in columns where column.cachedHeight <= 0 {
-                column.resolveAndCacheHeight(workingAreaHeight: workingFrame.height, gaps: gap)
+                column.resolveAndCacheHeight(
+                    workingAreaHeight: workingFrame.height,
+                    gaps: gap,
+                    contentInset: engine.tabHeightInset(for: column)
+                )
             }
             rebaseViewportAnchor(
                 indices: (from: currentIndex, to: targetIndex),

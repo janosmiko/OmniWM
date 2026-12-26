@@ -3,10 +3,10 @@
 
 enum SettingsFieldID: String, CaseIterable {
     case appRules, appTheming, appearance, borders, clipboard, commandPalette, dwindle, focus, gaps, general, gestures
-    case hiddenBar, hotkeys, island, keyboardModes, launcher, monitorBarOverrides, monitorDwindleOverrides
-    case monitorGapOverrides, monitorNiriOverrides, monitorOrientationOverrides, monitors, mouseWarp, niri, overview
-    case quakeTerminal, routing, scratchpads, shellPermissions, statusBar, statusMenu, windowSwitcher, workspaceBar
-    case workspaces
+    case hiddenBar, hotkeys, island, keyboardModes, launcher, monitorBarOverrides, monitorBorderOverrides
+    case monitorDwindleOverrides, monitorGapOverrides, monitorNiriOverrides, monitorOrientationOverrides, monitors
+    case mouseWarp, niri, overview, quakeTerminal, routing, scratchpads, shellPermissions, statusBar, statusMenu
+    case windowSwitcher, workspaceBar, workspaces
     case appThemingCustom = "appTheming.custom"
     case appThemingGhostty = "appTheming.ghostty"
     case appThemingGhosttyEnabled = "appTheming.ghostty.enabled"
@@ -16,6 +16,9 @@ enum SettingsFieldID: String, CaseIterable {
     case appThemingNeovimEnabled = "appTheming.neovim.enabled"
     case appThemingTerminalColors = "appTheming.terminalColors"
     case appearanceTabRailAppIcons = "appearance.tabRailAppIcons"
+    case appearanceTabRailMode = "appearance.tabRailMode"
+    case appearanceTabRailPosition = "appearance.tabRailPosition"
+    case bordersAboveWindows = "borders.aboveWindows"
     case bordersColor = "borders.color"
     case bordersDarkColor = "borders.darkColor"
     case bordersEnabled = "borders.enabled"
@@ -35,6 +38,10 @@ enum SettingsFieldID: String, CaseIterable {
     case bordersGradientEnabled = "borders.gradient.enabled"
     case bordersGradientEnd = "borders.gradient.end"
     case bordersGradientStart = "borders.gradient.start"
+    case bordersInactiveWindowDimming = "borders.inactiveWindowDimming"
+    case bordersInactiveWindowDimmingDirection = "borders.inactiveWindowDimming.direction"
+    case bordersInactiveWindowDimmingEnabled = "borders.inactiveWindowDimming.enabled"
+    case bordersInactiveWindowDimmingStrength = "borders.inactiveWindowDimming.strength"
     case bordersWidth = "borders.width"
     case clipboardHistoryEnabled = "clipboard.historyEnabled"
     case clipboardIgnoredTypes = "clipboard.ignoredTypes"
@@ -47,6 +54,7 @@ enum SettingsFieldID: String, CaseIterable {
     case commandPaletteUnifiedSearch = "commandPalette.unifiedSearch"
     case dwindleDefaultSplitRatio = "dwindle.defaultSplitRatio"
     case dwindleMoveToRootStable = "dwindle.moveToRootStable"
+    case dwindleResizeStepPercent = "dwindle.resizeStepPercent"
     case dwindleSingleWindowFit = "dwindle.singleWindowFit"
     case dwindleSmartSplit = "dwindle.smartSplit"
     case dwindleSplitWidthMultiplier = "dwindle.splitWidthMultiplier"
@@ -73,6 +81,7 @@ enum SettingsFieldID: String, CaseIterable {
     case generalAnimationSpeed = "general.animationSpeed"
     case generalAnimationsEnabled = "general.animationsEnabled"
     case generalDefaultLayoutType = "general.defaultLayoutType"
+    case generalExternalClaimsEnabled = "general.externalClaimsEnabled"
     case generalFocusBorderFadeIn = "general.focusBorderFadeIn"
     case generalFocusBorderFadeInDuration = "general.focusBorderFadeInDuration"
     case generalHotkeysEnabled = "general.hotkeysEnabled"
@@ -84,12 +93,15 @@ enum SettingsFieldID: String, CaseIterable {
     case generalShowSecureInputExplanation = "general.showSecureInputExplanation"
     case generalSlideWorkspaceSwitches = "general.slideWorkspaceSwitches"
     case generalSystemHyperTrigger = "general.systemHyperTrigger"
+    case generalTileSettingsWindow = "general.tileSettingsWindow"
     case generalUpdateChecksEnabled = "general.updateChecksEnabled"
     case generalWorkspaceAutoBackAndForth = "general.workspaceAutoBackAndForth"
+    case generalWorkspaceSlideDirection = "general.workspaceSlideDirection"
     case generalWorkspaceSwitchWrapAround = "general.workspaceSwitchWrapAround"
     case gesturesDwindleGroupDragAcrossDisplays = "gestures.dwindleGroupDragAcrossDisplays"
     case gesturesFingerCount = "gestures.fingerCount"
     case gesturesInvertDirection = "gestures.invertDirection"
+    case gesturesMouseMoveModifier = "gestures.mouseMoveModifier"
     case gesturesMouseResizeModifier = "gestures.mouseResizeModifier"
     case gesturesMouseWheelSensitivity = "gestures.mouseWheelSensitivity"
     case gesturesOverviewGestureEnabled = "gestures.overviewGestureEnabled"
@@ -111,6 +123,7 @@ enum SettingsFieldID: String, CaseIterable {
     case gesturesWorkspaceSwipeSensitivity = "gestures.workspaceSwipeSensitivity"
     case hiddenBarEnabled = "hiddenBar.enabled"
     case hiddenBarHiddenBundleIDs = "hiddenBar.hiddenBundleIDs"
+    case hiddenBarNativeMenuBundleIDs = "hiddenBar.nativeMenuBundleIDs"
     case hiddenBarRehideIntervalSeconds = "hiddenBar.rehideIntervalSeconds"
     case islandEnabled = "island.enabled"
     case keyboardModesPauseTimeoutSeconds = "keyboardModes.pauseTimeoutSeconds"
@@ -145,6 +158,7 @@ enum SettingsFieldID: String, CaseIterable {
     case niriMoveWindowStacksIntoColumn = "niri.moveWindowStacksIntoColumn"
     case niriOverscrollVisibleStripPercent = "niri.overscrollVisibleStripPercent"
     case niriResizeStepPercent = "niri.resizeStepPercent"
+    case niriShowSharedEdgePreviews = "niri.showSharedEdgePreviews"
     case niriShrinkToFit = "niri.shrinkToFit"
     case niriSingleWindowFit = "niri.singleWindowFit"
     case niriVisibleContainerCount = "niri.visibleContainerCount"
@@ -187,6 +201,7 @@ enum SettingsFieldID: String, CaseIterable {
     case quakeTerminalWidthPercent = "quakeTerminal.widthPercent"
     case routingArrangements = "routing.arrangements"
     case routingMode = "routing.mode"
+    case scratchpadsAutoHide = "scratchpads.autoHide"
     case scratchpadsLabels = "scratchpads.labels"
     case shellPermissionsLinks = "shellPermissions.links"
     case shellPermissionsPrograms = "shellPermissions.programs"
@@ -195,9 +210,12 @@ enum SettingsFieldID: String, CaseIterable {
     case shellPermissionsServicesWeather = "shellPermissions.services.weather"
     case shellPermissionsWidgets = "shellPermissions.widgets"
     case statusBarEnabled = "statusBar.enabled"
+    case statusBarPillStyle = "statusBar.pillStyle"
+    case statusBarShowAllMonitors = "statusBar.showAllMonitors"
     case statusBarShowAppNames = "statusBar.showAppNames"
     case statusBarShowIcon = "statusBar.showIcon"
     case statusBarShowLayout = "statusBar.showLayout"
+    case statusBarShowStateBadges = "statusBar.showStateBadges"
     case statusBarShowWorkspaceName = "statusBar.showWorkspaceName"
     case statusBarUseWorkspaceId = "statusBar.useWorkspaceId"
     case statusMenuHiddenControls = "statusMenu.hiddenControls"

@@ -13,6 +13,10 @@ extension IPCJSONWriter {
             self.key("barFrames", &first)
             try self.value(fieldValue)
         }
+        if let fieldValue = value.externallyClaimed {
+            self.key("externallyClaimed", &first)
+            try self.value(fieldValue)
+        }
         if let fieldValue = value.frame {
             self.key("frame", &first)
             try self.value(fieldValue)
@@ -25,13 +29,13 @@ extension IPCJSONWriter {
             self.key("hasNotch", &first)
             try self.value(fieldValue)
         }
+    }
+
+    mutating func fields1(_ value: borrowing IPCDisplayQuerySnapshot, _ first: inout Bool) throws {
         if let fieldValue = value.id {
             self.key("id", &first)
             try self.value(fieldValue)
         }
-    }
-
-    mutating func fields1(_ value: borrowing IPCDisplayQuerySnapshot, _ first: inout Bool) throws {
         if let fieldValue = value.innerGap {
             self.key("innerGap", &first)
             try self.value(fieldValue)
@@ -52,13 +56,13 @@ extension IPCJSONWriter {
             self.key("name", &first)
             try self.value(fieldValue)
         }
+    }
+
+    mutating func fields2(_ value: borrowing IPCDisplayQuerySnapshot, _ first: inout Bool) throws {
         if let fieldValue = value.notch {
             self.key("notch", &first)
             try self.value(fieldValue)
         }
-    }
-
-    mutating func fields2(_ value: borrowing IPCDisplayQuerySnapshot, _ first: inout Bool) throws {
         if let fieldValue = value.orientation {
             self.key("orientation", &first)
             try self.value(fieldValue)
@@ -79,13 +83,13 @@ extension IPCJSONWriter {
             self.key("outerGapTop", &first)
             try self.value(fieldValue)
         }
+    }
+
+    mutating func fields3(_ value: borrowing IPCDisplayQuerySnapshot, _ first: inout Bool) throws {
         if let fieldValue = value.reservedInsets {
             self.key("reservedInsets", &first)
             try self.value(fieldValue)
         }
-    }
-
-    mutating func fields3(_ value: borrowing IPCDisplayQuerySnapshot, _ first: inout Bool) throws {
         if let fieldValue = value.uuid {
             self.key("uuid", &first)
             try self.value(fieldValue)
@@ -127,6 +131,10 @@ extension IPCJSONWriter {
         end(125)
     }
 
+    mutating func value(_ value: borrowing IPCRuleBorderPlacement) throws {
+        try self.value(value.rawValue)
+    }
+
     mutating func value(_ value: borrowing IPCRuleLayout) throws {
         try self.value(value.rawValue)
     }
@@ -165,11 +173,19 @@ extension IPCJSONWriter {
             self.key("axSubrole", &first)
             try self.value(fieldValue)
         }
-        self.key("bundleId", &first)
-        try self.value(value.bundleId)
+        if let fieldValue = value.borderPlacement {
+            self.key("borderPlacement", &first)
+            try self.value(fieldValue)
+        }
     }
 
     mutating func fields1(_ value: borrowing IPCRuleSnapshot, _ first: inout Bool) throws {
+        self.key("bundleId", &first)
+        try self.value(value.bundleId)
+        if let fieldValue = value.exemptFromInactiveDimming {
+            self.key("exemptFromInactiveDimming", &first)
+            try self.value(fieldValue)
+        }
         self.key("id", &first)
         try self.value(value.id)
         if let fieldValue = value.initialContainerPrimarySpan {
@@ -182,15 +198,15 @@ extension IPCJSONWriter {
         }
         self.key("isValid", &first)
         try self.value(value.isValid)
+    }
+
+    mutating func fields2(_ value: borrowing IPCRuleSnapshot, _ first: inout Bool) throws {
         self.key("layout", &first)
         try self.value(value.layout)
         if let fieldValue = value.minHeight {
             self.key("minHeight", &first)
             try self.value(fieldValue)
         }
-    }
-
-    mutating func fields2(_ value: borrowing IPCRuleSnapshot, _ first: inout Bool) throws {
         if let fieldValue = value.minWidth {
             self.key("minWidth", &first)
             try self.value(fieldValue)
@@ -205,15 +221,15 @@ extension IPCJSONWriter {
             self.key("scratchpad", &first)
             try self.value(fieldValue)
         }
+    }
+
+    mutating func fields3(_ value: borrowing IPCRuleSnapshot, _ first: inout Bool) throws {
         self.key("specificity", &first)
         try self.value(value.specificity)
         if let fieldValue = value.titleRegex {
             self.key("titleRegex", &first)
             try self.value(fieldValue)
         }
-    }
-
-    mutating func fields3(_ value: borrowing IPCRuleSnapshot, _ first: inout Bool) throws {
         if let fieldValue = value.titleSubstring {
             self.key("titleSubstring", &first)
             try self.value(fieldValue)
@@ -243,17 +259,5 @@ extension IPCJSONWriter {
             index += 1
         }
         end(93)
-    }
-
-    mutating func value(_ value: borrowing IPCRulesQueryResult) throws {
-        begin(123)
-        var first = true
-        self.key("rules", &first)
-        try self.value(value.rules)
-        end(125)
-    }
-
-    mutating func value(_ value: borrowing IPCRuleActionName) throws {
-        try self.value(value.rawValue)
     }
 }

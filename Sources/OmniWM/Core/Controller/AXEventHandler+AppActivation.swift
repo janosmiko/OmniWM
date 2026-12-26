@@ -117,7 +117,13 @@ extension AXEventHandler {
                     workspaceId: activeRequest.workspaceId
                 )
             }
-            _ = controller.workspaceManager.recordExternalFocus(pid: pid, windowId: nil)
+            let manager = controller.workspaceManager
+            if controller.initialPlacementPolicies.canUseFocusedTab,
+               let token = manager.nativeManagedFocusToken, let workspaceId = manager.workspace(for: token)
+            {
+                activatingTabAnchor = InitialTabAnchor(token: token, workspaceId: workspaceId, activatingPID: pid)
+            }
+            _ = manager.recordExternalFocus(pid: pid, windowId: nil)
             controller.surfaceReconciler.noteRestackOccurred()
             recordNiriCreateFocusTrace(
                 .init(kind: .provisionalExternalFocusEntered(pid: pid, source: source))
@@ -227,8 +233,7 @@ extension AXEventHandler {
         case .focusedWindowChanged:
             return true
         case .workspaceDidActivateApplication,
-             .workspaceDidUnhideApplication,
-             .cgsFrontAppChanged:
+             .workspaceDidUnhideApplication:
             return origin == .external || origin == .appTerminationProbe
         }
     }

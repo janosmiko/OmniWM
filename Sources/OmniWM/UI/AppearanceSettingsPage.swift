@@ -33,13 +33,44 @@ struct AppearanceSettingsPage: View {
         )
         return Form {
             Section("Appearance") {
+                Picker("Tab Rails", selection: Binding(
+                    get: { settings.tabRailMode },
+                    set: { controller.setTabRailMode($0) }
+                )) {
+                    Text("Beside Windows").tag(TabRailMode.reserved)
+                    Text("Over Windows").tag(TabRailMode.overlay)
+                    Text("Hidden").tag(TabRailMode.hidden)
+                }
+                .id("Tab Rails")
+                .settingsField(.appearanceTabRailMode)
+                SettingsCaption(
+                    "Hidden, and Over Windows with a left rail, give grouped windows the rail’s space. Applies to Niri and Dwindle."
+                )
+
+                Picker("Tab Rail Position", selection: Binding(
+                    get: { settings.tabRailPosition },
+                    set: { controller.setTabRailPosition($0) }
+                )) {
+                    Text("Left").tag(TabRailPosition.left)
+                    Text("Top").tag(TabRailPosition.top)
+                }
+                .id("Tab Rail Position")
+                .disabled(settings.tabRailMode == .hidden)
+                .settingsField(.appearanceTabRailPosition)
+                SettingsCaption(
+                    "Top shows a tab with the app icon and window title for each window, and always sits above the windows, even with Over Windows. Applies to Niri and Dwindle."
+                )
+
                 Toggle("Show app icons in tab rails", isOn: Binding(
                     get: { settings.tabRailAppIcons },
                     set: { controller.setTabRailAppIcons($0) }
                 ))
                 .id("Show app icons in tab rails")
+                .disabled(settings.tabRailMode == .hidden || settings.tabRailPosition == .top)
                 .settingsField(.appearanceTabRailAppIcons)
-                SettingsCaption("Replaces compact markers with app icons. Applies to Niri and Dwindle.")
+                SettingsCaption(
+                    "Replaces compact markers with app icons. Applies to Niri and Dwindle. Left rail only."
+                )
 
                 Toggle("Enable Animations", isOn: animationsEnabled)
                     .id("Enable Animations")
@@ -58,6 +89,16 @@ struct AppearanceSettingsPage: View {
                 SettingsCaption(
                     "Workspace switches from shortcuts, the command palette and omniwmctl slide like a trackpad swipe. Needs Screen Recording."
                 )
+
+                Picker("Slide Direction", selection: $settings.workspaceSlideDirection) {
+                    ForEach(WorkspaceSlideDirection.allCases) { direction in
+                        Text(direction.displayName).tag(direction)
+                    }
+                }
+                .id("Slide Direction")
+                .disabled(!controller.motionPolicy.animationsEnabled || !settings.slideWorkspaceSwitches)
+                .settingsField(.generalWorkspaceSlideDirection)
+                SettingsCaption("Applies to the switches above. Trackpad swipes follow your fingers.")
 
                 SettingsSliderRow(
                     field: .init(.generalAnimationSpeed),

@@ -14,15 +14,15 @@ extension NiriLayoutEngine {
         let cols = columns(in: context.workspaceId)
         guard !cols.isEmpty else { return false }
 
-        let monitor = monitorForWorkspace(context.workspaceId)
         resolvePrimaryContainerSpans(
-            in: context.workspaceId,
-            workingFrame: context.workingFrame, gaps: context.gaps,
+            in: context.workspaceId, workingFrame: context.workingFrame, gaps: context.gaps,
             orientation: context.orientation, motion: context.motion
         )
         let sizeKeyPath = context.orientation.settledSpanKeyPath
         let activeIdx = state.activeColumnIndex.clamped(to: 0 ... (cols.count - 1))
         state.activeColumnIndex = activeIdx
+        if preservesCenteredView, retainsExplicitCenter(cols, context: context, state: &state) { return false }
+        let monitor = monitorForWorkspace(context.workspaceId)
         let activePosition = state.containerPosition(
             at: activeIdx, containers: cols, gap: context.gaps, sizeKeyPath: sizeKeyPath
         )
@@ -34,8 +34,8 @@ extension NiriLayoutEngine {
         let viewStart = activePosition + state.viewOffset
         let settle = NiriViewportSettle(
             activePosition: activePosition, viewStart: viewStart, viewportSpan: context.primarySpan, gap: context.gaps,
-            centerMode: settings.centerFocusedColumn, keepsStripEndsOnScreen: policies.keepsStripEndsOnScreen,
-            preservesCenteredView: preservesCenteredView
+            centerMode: preservesCenteredView && state.hasExplicitAlignment ? .never : settings.centerFocusedColumn,
+            keepsStripEndsOnScreen: policies.keepsStripEndsOnScreen, preservesCenteredView: preservesCenteredView
         )
         let scale = bounds == nil ? displayScale(in: context.workspaceId) : 2.0
         let offset = settle.correction(
@@ -62,5 +62,14 @@ extension NiriLayoutEngine {
         guard let offset else { return false }
         state.animateToOffset(offset, motion: context.motion, scale: scale)
         return true
+    }
+
+    private func retainsExplicitCenter(
+        _ columns: [NiriContainer], context: NiriInteractionContext, state: inout ViewportState
+    ) -> Bool {
+        guard case let .center(start, index) = state.explicitAlignment else { return false }
+        if state.activeColumnIndex == index, fittingStripStart(columns, context: context) == start { return true }
+        state.explicitAlignment = nil
+        return false
     }
 }

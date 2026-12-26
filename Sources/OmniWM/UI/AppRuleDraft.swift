@@ -55,6 +55,8 @@ struct AppRuleDraft: Identifiable, Equatable {
     var minWidth: Double
     var minHeightEnabled: Bool
     var minHeight: Double
+    var borderPlacement: BorderPlacement?
+    var exemptFromInactiveDimming: Bool
     var appNameMatcherEnabled: Bool
     var appNameSubstring: String
     var titleMatcherMode: TitleMatcherMode
@@ -81,6 +83,8 @@ struct AppRuleDraft: Identifiable, Equatable {
         minWidth = 400
         minHeightEnabled = false
         minHeight = 300
+        borderPlacement = nil
+        exemptFromInactiveDimming = false
         appNameMatcherEnabled = false
         appNameSubstring = ""
         titleMatcherMode = .none
@@ -108,6 +112,8 @@ struct AppRuleDraft: Identifiable, Equatable {
         minWidth = rule.minWidth ?? 400
         minHeightEnabled = rule.minHeight != nil
         minHeight = rule.minHeight ?? 300
+        borderPlacement = rule.borderPlacement
+        exemptFromInactiveDimming = rule.exemptFromInactiveDimming == true
         appNameMatcherEnabled = rule.appNameSubstring?.isEmpty == false
         appNameSubstring = rule.appNameSubstring ?? ""
         if rule.titleRegex?.isEmpty == false {
@@ -141,6 +147,8 @@ struct AppRuleDraft: Identifiable, Equatable {
             nanStableEqual(lhs.minWidth, rhs.minWidth) &&
             lhs.minHeightEnabled == rhs.minHeightEnabled &&
             nanStableEqual(lhs.minHeight, rhs.minHeight) &&
+            lhs.borderPlacement == rhs.borderPlacement &&
+            lhs.exemptFromInactiveDimming == rhs.exemptFromInactiveDimming &&
             lhs.appNameMatcherEnabled == rhs.appNameMatcherEnabled &&
             lhs.appNameSubstring == rhs.appNameSubstring &&
             lhs.titleMatcherMode == rhs.titleMatcherMode &&
@@ -154,12 +162,12 @@ struct AppRuleDraft: Identifiable, Equatable {
     }
 
     static func guided(from snapshot: WindowDecisionDebugSnapshot) -> AppRuleDraft? {
-        let bundleId = trimmedRuleValue(snapshot.bundleId)
-        let appName = trimmedRuleValue(snapshot.appName)
+        let bundleId = matchableBundleId(snapshot.bundleId)
+        let appName = bundleId == nil ? trimmedRuleValue(snapshot.appName) : nil
         guard bundleId != nil || appName != nil else { return nil }
 
         var draft = AppRuleDraft(bundleId: bundleId ?? "")
-        if bundleId == nil, let appName {
+        if let appName {
             draft.appNameMatcherEnabled = true
             draft.appNameSubstring = appName
         }
@@ -187,7 +195,7 @@ struct AppRuleDraft: Identifiable, Equatable {
     }
 
     var bundleIdError: String? {
-        AppRuleDraftValidation.bundleIdError(for: bundleId)
+        IPCRuleValidator.bundleIdError(for: bundleId)
     }
 
     var titleRegexError: String? {
@@ -238,7 +246,7 @@ struct AppRuleDraft: Identifiable, Equatable {
     }
 
     mutating func selectApplication(bundleId: String?, appName: String) {
-        if let bundleId {
+        if let bundleId = matchableBundleId(bundleId) {
             self.bundleId = bundleId
             appNameMatcherEnabled = false
             appNameSubstring = ""
@@ -285,6 +293,8 @@ struct AppRuleDraft: Identifiable, Equatable {
             initialContainerPrimarySpan: initialContainerPrimarySpanEnabled ? initialContainerPrimarySpan : nil,
             minWidth: minWidthEnabled ? minWidth : nil,
             minHeight: minHeightEnabled ? minHeight : nil,
+            borderPlacement: borderPlacement,
+            exemptFromInactiveDimming: exemptFromInactiveDimming ? true : nil,
             scratchpad: scratchpadEnabled ? scratchpad : nil,
             passThrough: passThrough
         )
@@ -296,12 +306,6 @@ struct AppRuleDraft: Identifiable, Equatable {
 }
 
 enum AppRuleDraftValidation {
-    static func bundleIdError(for bundleId: String) -> String? {
-        let trimmed = bundleId.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, IPCRuleValidator.bundleIdError(for: trimmed) != nil else { return nil }
-        return "Invalid bundle ID format"
-    }
-
     static func initialContainerPrimarySpanError(for value: Double?) -> String? {
         guard IPCRuleValidator.initialContainerPrimarySpanError(for: value) != nil else { return nil }
         return "Initial container primary span must be a finite proportion from 0.05 through 1.0 (5% through 100%)"
@@ -324,6 +328,11 @@ enum AppRuleDraftValidation {
     static func titleRegexError(for pattern: String?) -> String? {
         IPCRuleValidator.invalidRegexMessage(for: trimmedRuleValue(pattern))
     }
+}
+
+private func matchableBundleId(_ value: String?) -> String? {
+    guard let id = trimmedRuleValue(value), IPCRuleValidator.bundleIdError(for: id) == nil else { return nil }
+    return id
 }
 
 private func trimmedRuleValue(_ value: String?) -> String? {

@@ -20,6 +20,8 @@ enum ConfigScriptRuleField: String, CaseIterable {
     case initialContainerPrimarySpan
     case minWidth
     case minHeight
+    case borderPlacement
+    case exemptFromInactiveDimming
     case scratchpad
     case passThrough
 
@@ -27,6 +29,7 @@ enum ConfigScriptRuleField: String, CaseIterable {
         case string
         case uuid
         case layout
+        case borderPlacement
         case boolean
         case number
         case integer
@@ -37,7 +40,9 @@ enum ConfigScriptRuleField: String, CaseIterable {
         switch self {
         case .id: .uuid
         case .layout: .layout
-        case .assignToWorkspaceForAllWindows: .boolean
+        case .borderPlacement: .borderPlacement
+        case .assignToWorkspaceForAllWindows,
+             .exemptFromInactiveDimming: .boolean
         case .initialContainerPrimarySpan,
              .minWidth,
              .minHeight: .number
@@ -74,6 +79,12 @@ enum ConfigScriptRuleField: String, CaseIterable {
         let layoutName = try text(.layout) ?? IPCRuleLayout.auto.rawValue
         guard let layout = IPCRuleLayout(rawValue: layoutName)
         else { throw invalid("Invalid rule layout '\(layoutName)'.") }
+        var borderPlacement: IPCRuleBorderPlacement?
+        if let name = try text(.borderPlacement) {
+            guard let placement = IPCRuleBorderPlacement(rawValue: name)
+            else { throw invalid("Invalid rule border placement '\(name)'.") }
+            borderPlacement = placement
+        }
         let definition = try IPCRuleDefinition(
             bundleId: text(.bundleId) ?? "",
             appNameSubstring: text(.appNameSubstring),
@@ -87,6 +98,8 @@ enum ConfigScriptRuleField: String, CaseIterable {
             initialContainerPrimarySpan: values[.initialContainerPrimarySpan]?.number_value,
             minWidth: values[.minWidth]?.number_value,
             minHeight: values[.minHeight]?.number_value,
+            borderPlacement: borderPlacement,
+            exemptFromInactiveDimming: values[.exemptFromInactiveDimming]?.bool_value,
             scratchpad: values[.scratchpad].flatMap { Int(exactly: $0.number_value) }
         )
         let passThrough = try decodePassThrough(chords)
@@ -119,7 +132,8 @@ enum ConfigScriptRuleField: String, CaseIterable {
         switch kind {
         case .string,
              .uuid,
-             .layout: field.kind == OMNI_CONFIG_STRING
+             .layout,
+             .borderPlacement: field.kind == OMNI_CONFIG_STRING
         case .boolean: field.kind == OMNI_CONFIG_BOOLEAN
         case .number: field.kind == OMNI_CONFIG_NUMBER
         case .integer: field.kind == OMNI_CONFIG_NUMBER && Int(exactly: field.number_value) != nil

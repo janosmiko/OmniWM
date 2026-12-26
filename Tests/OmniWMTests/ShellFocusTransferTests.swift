@@ -3,7 +3,6 @@
 
 import AppKit
 @testable import OmniWM
-import OmniWMTestHostIsolation
 import XCTest
 
 @MainActor
@@ -102,40 +101,39 @@ final class ShellFocusTransferTests: XCTestCase {
         XCTAssertNil(registry.setManagedFocusRecoverySuppressed(true, for: fixture.panel))
     }
 
-    func testNativeEditorRemainsFirstResponderAndEscapeBypassesPanelDismissal() throws {
-        try XCTSkipIf(
-            OmniWMTestHostIsIsolated(),
-            "The isolated test host fakes key windows, so AppKit keeps no first responder"
-        )
-        let host = host(FocusPolicyEngine())
-        let fixture = try Fixture(input: true)
-        fixture.connect(host)
-        let dismissal = PanelDismissalMonitor()
-        var dismissals = 0
-        dismissal.start(
-            panels: [fixture.panel], isExemptWindow: { _ in false },
-            shouldHandleEscape: { !fixture.widget.surface.hasFocusedTextInput }, onDismiss: { dismissals += 1 }
-        )
-        defer { dismissal.stop()
-            fixture.close()
+    // The isolated test host fakes key windows, so AppKit keeps no first responder.
+    #if OMNIWM_LIVE_CHECKS
+        func testNativeEditorRemainsFirstResponderAndEscapeBypassesPanelDismissal() throws {
+            let host = host(FocusPolicyEngine())
+            let fixture = try Fixture(input: true)
+            fixture.connect(host)
+            let dismissal = PanelDismissalMonitor()
+            var dismissals = 0
+            dismissal.start(
+                panels: [fixture.panel], isExemptWindow: { _ in false },
+                shouldHandleEscape: { !fixture.widget.surface.hasFocusedTextInput }, onDismiss: { dismissals += 1 }
+            )
+            defer { dismissal.stop()
+                fixture.close()
+            }
+            fixture.focus()
+            XCTAssertTrue(fixture.widget.surface.hasFocusedTextInput)
+            XCTAssertTrue(fixture.panel.firstResponder === fixture.widget.surface.preferredFirstResponder)
+            XCTAssertTrue(fixture.panel.firstResponder is NSTextView)
+            let escape = try XCTUnwrap(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [], timestamp: 1,
+                windowNumber: fixture.panel.windowNumber, context: nil, characters: "\u{1b}",
+                charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53
+            ))
+            XCTAssertFalse(dismissal.handleLocalEvent(escape))
+            XCTAssertFalse(fixture.widget.surface.handleDeclaredKey(escape))
+            XCTAssertFalse(fixture.widget.surface.handleKey(53, shift: false))
+            XCTAssertEqual(dismissals, 0)
+            fixture.widget.surface.blurDeclaredFocus()
+            XCTAssertTrue(dismissal.handleLocalEvent(escape))
+            XCTAssertEqual(dismissals, 1)
         }
-        fixture.focus()
-        XCTAssertTrue(fixture.widget.surface.hasFocusedTextInput)
-        XCTAssertTrue(fixture.panel.firstResponder === fixture.widget.surface.preferredFirstResponder)
-        XCTAssertTrue(fixture.panel.firstResponder is NSTextView)
-        let escape = try XCTUnwrap(NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 1,
-            windowNumber: fixture.panel.windowNumber, context: nil, characters: "\u{1b}",
-            charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53
-        ))
-        XCTAssertFalse(dismissal.handleLocalEvent(escape))
-        XCTAssertFalse(fixture.widget.surface.handleDeclaredKey(escape))
-        XCTAssertFalse(fixture.widget.surface.handleKey(53, shift: false))
-        XCTAssertEqual(dismissals, 0)
-        fixture.widget.surface.blurDeclaredFocus()
-        XCTAssertTrue(dismissal.handleLocalEvent(escape))
-        XCTAssertEqual(dismissals, 1)
-    }
+    #endif
 
     func testRestorationRequiresActiveAppVisiblePreviousWindowAndNoForeignKeyWindow() throws {
         let source = try Fixture()

@@ -3,6 +3,7 @@
 
 import AppKit
 import Foundation
+import OmniWMAutomation
 
 @MainActor
 final class CommandHandler {
@@ -107,8 +108,7 @@ final class CommandHandler {
         case let .namedKeyMode(id): return controller.hotkeys.enterNamedKeyMode(id).result
         case let .focus(direction): handler.focusWindow(direction: direction)
         case let .focusNavigation(action): return handler.perform(action, controller: controller)
-        case let .move(direction):
-            handler.moveWindowCrossingMonitors(direction: direction, controller: controller, widening: &changeStart)
+        case let .move(direction): return handler.performMove(direction, controller: controller, widening: &changeStart)
         case let .workspace(action): return handler.perform(action, source: source, controller: controller)
         case let .windowMovement(action): return handler.perform(action, controller: controller, widening: &changeStart)
         case let .column(action): return handler.perform(action, controller: controller)
@@ -121,9 +121,7 @@ final class CommandHandler {
              .overviewShortcut: return .notFound
         case .openCommandPalette: controller.openCommandPalette()
         case let .openCommandPaletteMode(mode): controller.openCommandPalette(mode: CommandPaletteMode(ipc: mode))
-        case let .windowSwitcher(direction, scope):
-            let reverse = direction == .previous
-            return controller.windowSwitcherController.advanceFromAutomation(reverse: reverse, scope: scope)
+        case let .windowSwitcher(direction, scope): return advanceWindowSwitcher(direction, scope, controller)
         case .raiseAllFloatingWindows: return controller.raiseAllFloatingWindows()
         case .toggleFloatingFocus: return controller.toggleFloatingFocus()
         case .rescueOffscreenWindows: return controller.rescueOffscreenWindows() > 0 ? .executed : .noChange
@@ -138,6 +136,7 @@ final class CommandHandler {
             return handler.performWindowMarkAction(action, for: controller.workspaceManager.nativeManagedFocusToken)
         case .renameWorkspace: return controller.renameActiveWorkspace(on: source.originatingMonitor)
         case let .presentation(action): return handler.perform(action, controller: controller)
+        case let .inactiveDimming(command): return controller.performInactiveDimming(command)
         case let .media(action): handler.perform(action, controller: controller)
         case let .keyboardMode(command): return controller.performKeyboardModeCommand(command)
         case let .shellToggle(name): return controller.workspaceBarManager.toggleShell(name) ? .executed : .notFound
@@ -149,6 +148,12 @@ final class CommandHandler {
         case let .showNotice(text): handler.scriptNotice.showTransient(text, at: controller.currentMouseLocation())
         }
         return .executed
+    }
+
+    private static func advanceWindowSwitcher(
+        _ direction: IPCWindowSwitcherDirection, _ scope: WindowSwitcherScope?, _ controller: WMController
+    ) -> ExternalCommandResult {
+        controller.windowSwitcherController.advanceFromAutomation(reverse: direction == .previous, scope: scope)
     }
 
     static func shouldIgnoreCommand(_ command: HotkeyCommand, isOverviewOpen: Bool) -> Bool {
@@ -391,15 +396,20 @@ extension CommandHandler {
         }
     }
 
-    private func moveWindowCrossingMonitors(
-        direction: Direction,
+    private func performMove(
+        _ direction: Direction,
         controller: WMController,
         widening changeStart: inout NiriLayoutChangeStart?
-    ) {
-        let outcome = moveWindow(direction: direction)
-        if outcome == .atWorkspaceEdge, controller.settings.focus.moveCrossesMonitorAtEdge {
+    ) -> ExternalCommandResult {
+        switch moveWindow(direction: direction) {
+        case .movedWithinWorkspace:
+            return .executed
+        case .atWorkspaceEdge where controller.settings.focus.moveCrossesMonitorAtEdge:
             changeStart = controller.niriLayoutHandler.coveringEveryNiriWorkspace(changeStart)
-            controller.workspaceNavigationHandler.moveWindowAcrossMonitorAtEdge(direction: direction)
+            return controller.workspaceNavigationHandler.moveWindowAcrossMonitorAtEdge(direction: direction)
+        case .atWorkspaceEdge,
+             .blocked:
+            return .noChange
         }
     }
 

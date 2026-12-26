@@ -156,7 +156,8 @@ extension ViewportFittingAreas {
         return newOffset - areaStart
     }
 
-    func centeredOffset(
+    func alignedOffset(
+        _ alignment: ColumnAlignment,
         currentViewStart: CGFloat,
         target: ViewportColumnTarget,
         gap: CGFloat
@@ -169,7 +170,7 @@ extension ViewportFittingAreas {
             )
         }
 
-        let area = self.area(for: target.mode)
+        let area = alignment == .center ? self.area(for: target.mode) : fittingArea(for: target)
         let areaSpan = span(of: area)
         let areaStart = origin(of: area)
         if areaSpan <= target.span {
@@ -180,7 +181,13 @@ extension ViewportFittingAreas {
             )
         }
 
-        return -(areaSpan - target.span) / 2 - areaStart
+        let slack = areaSpan - target.span
+        let padding = target.mode.isMaximized ? 0 : min(gap, slack / 2)
+        return switch alignment {
+        case .left: -padding - areaStart
+        case .center: -slack / 2 - areaStart
+        case .right: -(slack - padding) - areaStart
+        }
     }
 }
 
@@ -251,12 +258,15 @@ extension ViewportState {
         gap: CGFloat,
         sizeKeyPath: KeyPath<NiriContainer, CGFloat>
     ) -> CGFloat {
-        var pos: CGFloat = 0
+        containerPosition(at: min(index, containers.count), gap: gap) { containers[$0][keyPath: sizeKeyPath] }
+    }
+
+    private func containerPosition(at index: Int, gap: CGFloat, spanAt: (Int) -> CGFloat) -> CGFloat {
+        var position: CGFloat = 0
         for i in 0 ..< index {
-            guard i < containers.count else { break }
-            pos += containers[i][keyPath: sizeKeyPath] + gap
+            position += spanAt(i) + gap
         }
-        return pos
+        return position
     }
 
     func totalSpan(containers: [NiriContainer], gap: CGFloat, sizeKeyPath: KeyPath<NiriContainer, CGFloat>) -> CGFloat {
@@ -266,12 +276,14 @@ extension ViewportState {
         return sizeSum + gapSum
     }
 
-    func computeCenteredOffset(
+    func computeAlignedOffset(
+        _ alignment: ColumnAlignment,
         containerIndex: Int,
         containers: [NiriContainer],
         context: NiriInteractionContext,
         viewFrame: CGRect? = nil,
-        scale: CGFloat = 2.0
+        scale: CGFloat = 2.0,
+        edgePeeks: EdgePeekSpans? = nil
     ) -> CGFloat {
         guard !containers.isEmpty, containerIndex >= 0, containerIndex < containers.count else { return 0 }
 
@@ -280,7 +292,7 @@ extension ViewportState {
         case .horizontal: context.workingFrame.width
         case .vertical: context.workingFrame.height
         }
-        let areas = ViewportFittingAreas(geometry: NiriViewportGeometry(
+        var areas = ViewportFittingAreas(geometry: NiriViewportGeometry(
             gap: context.gaps,
             viewportSpan: viewportSpan,
             orientation: context.orientation,
@@ -288,6 +300,7 @@ extension ViewportState {
             viewFrame: viewFrame,
             scale: scale
         ))
+        areas.edgePeeks = edgePeeks
         let target = ViewportColumnTarget(
             index: containerIndex,
             position: containerPosition(
@@ -301,7 +314,8 @@ extension ViewportState {
             columnCount: containers.count
         )
 
-        return areas.centeredOffset(
+        return areas.alignedOffset(
+            alignment,
             currentViewStart: target.position,
             target: target,
             gap: context.gaps
@@ -322,7 +336,12 @@ extension ViewportState {
     ) -> CGFloat {
         guard !containers.isEmpty, containerIndex >= 0, containerIndex < containers.count else { return 0 }
 
-        let sizeKeyPath = context.orientation.settledSpanKeyPath
+        let columns = containers.span
+        let horizontal = context.orientation == .horizontal
+        func span(at index: Int) -> CGFloat {
+            horizontal ? columns[index].settledWidth : columns[index].settledHeight
+        }
+
         let geometry = NiriViewportGeometry(
             gap: context.gaps,
             viewportSpan: context.primarySpan,
@@ -331,23 +350,17 @@ extension ViewportState {
             viewFrame: viewFrame,
             scale: scale
         )
-        let position = containerPosition(
-            at: containerIndex, containers: containers, gap: context.gaps, sizeKeyPath: sizeKeyPath
-        )
+        let position = containerPosition(at: containerIndex, gap: context.gaps, spanAt: span)
         return geometry.visibleOffset(
             NiriViewportVisibility(
-                index: containerIndex, count: containers.count, position: position, fromIndex: fromContainerIndex,
+                index: containerIndex, count: columns.count, position: position, fromIndex: fromContainerIndex,
                 viewStart: currentViewStart,
-                centerMode: alwaysCenterSingleColumn && containers.count == 1 ? .always : centerMode,
+                centerMode: alwaysCenterSingleColumn && columns.count == 1 ? .always : centerMode,
                 edges: edges
             ),
-            mode: containers[containerIndex].effectiveSizingMode,
-            positionAt: {
-                containerPosition(
-                    at: $0, containers: containers, gap: context.gaps, sizeKeyPath: sizeKeyPath
-                )
-            },
-            spanAt: { containers[$0][keyPath: sizeKeyPath] }
+            mode: columns[containerIndex].effectiveSizingMode,
+            positionAt: { containerPosition(at: $0, gap: context.gaps, spanAt: span) },
+            spanAt: span
         )
     }
 
