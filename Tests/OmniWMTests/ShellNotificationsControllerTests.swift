@@ -44,6 +44,60 @@ final class ShellNotificationsControllerTests: XCTestCase {
         XCTAssertEqual(ShellNotificationsController.StorageRevision.read(at: databaseURL), before)
     }
 
+    // Notification Center keeps its write-ahead log open, and FSEvents reports a write only once the file closes.
+    func testWritesToAnOpenLogRefreshEvenAfterTheLogIsReplaced() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let databaseURL = directory.appendingPathComponent("db")
+        let logURL = directory.appendingPathComponent("db-wal")
+        try Data().write(to: databaseURL)
+        try Data().write(to: logURL)
+        let controller = ShellNotificationsController(url: databaseURL, load: { _ in
+            let log = try? Data(contentsOf: logURL)
+            return ShellNotificationsData(state: log.map { String(decoding: $0, as: UTF8.self) } ?? "missing")
+        })
+        controller.setListening(true)
+        defer { controller.setListening(false) }
+        await controller.task?.value
+
+        for content in ["first", "second"] {
+            let log = try FileHandle(forWritingTo: logURL)
+            // Late events for the creation of the files must not stand in for the write.
+            try await Task.sleep(for: .milliseconds(500))
+            let refreshed = expectation(description: "\(content) log write published")
+            controller.onChange = { if $0.state == content { refreshed.fulfill() } }
+            try log.write(contentsOf: Data(content.utf8))
+            await fulfillment(of: [refreshed], timeout: failureBound)
+            controller.onChange = nil
+            try log.close()
+            try Data().write(to: logURL, options: .atomic)
+        }
+    }
+
+    func testABurstOfLogWritesReportsOnceAfterTheLastWrite() async throws {
+        let logURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try Data().write(to: logURL)
+        defer { try? FileManager.default.removeItem(at: logURL) }
+        let log = try FileHandle(forWritingTo: logURL)
+        defer { try? log.close() }
+        var sizes: [Int?] = []
+        let reported = expectation(description: "burst reported")
+        let observation = ShellFileWriteObservation(url: logURL) {
+            sizes.append(try? Data(contentsOf: logURL).count)
+            if sizes.count == 1 { reported.fulfill() }
+        }
+        observation.sync()
+        for _ in 0 ..< 5 {
+            try log.write(contentsOf: Data([0]))
+            await Task.yield()
+        }
+        await fulfillment(of: [reported], timeout: failureBound)
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(sizes, [5])
+        observation.cancel()
+    }
+
     func testPreferenceOnlyChangeCannotRestoreADispatchedNotification() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let preferencesDirectory = directory.appendingPathComponent("preferences")

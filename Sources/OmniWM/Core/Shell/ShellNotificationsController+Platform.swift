@@ -31,16 +31,20 @@ extension ShellNotificationsController {
         static func read(at url: URL) -> Self {
             Self(
                 database: SettingsFileAccess.currentFingerprint(at: url),
-                wal: SettingsFileAccess.currentFingerprint(at: URL(fileURLWithPath: url.path + "-wal"))
+                wal: SettingsFileAccess.currentFingerprint(at: ShellNotificationsController.logURL(forDatabase: url))
             )
         }
+    }
+
+    nonisolated static func logURL(forDatabase url: URL) -> URL {
+        URL(fileURLWithPath: url.path + "-wal")
     }
 
     static func observedPaths(at url: URL, preferencesURL: URL) -> [URL] {
         let directory = url.deletingLastPathComponent()
         return [
             directory.deletingLastPathComponent(), directory, url,
-            URL(fileURLWithPath: url.path + "-wal"),
+            logURL(forDatabase: url),
             preferencesURL.deletingLastPathComponent(), preferencesURL
         ]
     }

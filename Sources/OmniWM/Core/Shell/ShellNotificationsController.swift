@@ -46,6 +46,7 @@ final class ShellNotificationsController {
     private let sleepUntil: @MainActor @Sendable (SuspendingClock.Instant) async throws -> Void
     private var appNames: [String: String] = [:]
     private var observation: ShellDirectoryObservation?
+    private var logObservation: ShellFileWriteObservation?
     private(set) var task: Task<Void, Never>?
     private(set) var actionTask: Task<Void, Never>?
     private var dismissalConfirmationTask: Task<Void, Never>?
@@ -125,10 +126,14 @@ extension ShellNotificationsController {
         dismissalConfirmationTask = nil
         if listening {
             observation = ShellDirectoryObservation { [weak self] in self?.refresh(.filesystem) }
+            logObservation = ShellFileWriteObservation(url: Self.logURL(forDatabase: url)) { [weak self] in
+                self?.refresh(.filesystem)
+            }
             refresh(.initial)
         } else {
             observation?.cancel()
             observation = nil
+            logObservation = nil
             current = ShellNotificationsData(state: "loading")
             dispatched.removeAll(keepingCapacity: true)
             keptIDs.removeAll(keepingCapacity: true)
@@ -144,6 +149,7 @@ extension ShellNotificationsController {
             paths: Self.observedPaths(at: url, preferencesURL: preferencesURL),
             recursivePaths: [url.deletingLastPathComponent(), preferencesURL.deletingLastPathComponent()]
         )
+        logObservation?.sync()
         guard task == nil else {
             pending = true
             ShellNotificationTrace.record(
