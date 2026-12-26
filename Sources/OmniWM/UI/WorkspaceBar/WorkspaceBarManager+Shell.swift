@@ -231,14 +231,20 @@ extension WorkspaceBarManager {
     }
 
     func makeShellResources() -> ShellResources {
-        ShellResources(
+        let notifications = ShellNotificationsController(menuBarAccess: { [weak self] active in
+            self?.menuBarHold?.setMenuAccess(active, for: .notifications) ?? false
+        })
+        let notice = ShellTooltip(font: .systemFont(ofSize: 15, weight: .semibold))
+        notifications.onDismissAllFinished = { [weak self] text in
+            guard let monitor = self?.controller?.monitorForInteraction() else { return }
+            notice.showTransient(text, atBottomOf: monitor.visibleFrame)
+        }
+        return ShellResources(
             motion: motionPolicy,
             appVolumes: controller?.appVolumeMixer,
             media: controller?.mediaController,
             calendar: controller?.calendarController,
-            notifications: ShellNotificationsController(menuBarAccess: { [weak self] active in
-                self?.menuBarHold?.setMenuAccess(active, for: .notifications) ?? false
-            }),
+            notifications: notifications,
             windowIcon: { [weak self] id in self?.shellItemIcons[id] },
             iconOverride: { [weak self] bundleId in
                 self?.controller?.workspaceBarIconResolver.image(for: bundleId)

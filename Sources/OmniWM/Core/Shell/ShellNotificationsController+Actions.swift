@@ -108,4 +108,11 @@ extension ShellNotificationsController {
         }
         return .reply(text: text, title: title, sendTitle: sendTitle)
     }
+
+    func reportDismissAll(_ state: String) {
+        guard state != "cancelled" else { return }
+        onDismissAllFinished?(
+            state == "completed" ? "Notifications dismissed" : "Could not dismiss all notifications"
+        )
+    }
 }

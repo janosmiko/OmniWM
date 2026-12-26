@@ -8,12 +8,13 @@ final class ShellTooltip {
     private static let offset = CGPoint(x: 10, y: 22)
     private static let padding = CGSize(width: 8, height: 4)
     static let noticeDuration: TimeInterval = 2
+    private static let bottomInset: CGFloat = 80
 
     private let panel: NSPanel
     private let label: NSTextField
     private(set) var dismissalTimer: Timer?
 
-    init(wrapping: Bool = false) {
+    init(wrapping: Bool = false, font: NSFont = .toolTipsFont(ofSize: 0)) {
         if wrapping {
             label = NSTextField(wrappingLabelWithString: "")
             label.preferredMaxLayoutWidth = 360
@@ -38,7 +39,7 @@ final class ShellTooltip {
         background.state = .active
         background.wantsLayer = true
         background.layer?.cornerRadius = 4
-        label.font = .toolTipsFont(ofSize: 0)
+        label.font = font
         label.textColor = .labelColor
         label.translatesAutoresizingMaskIntoConstraints = false
         background.addSubview(label)
@@ -90,6 +91,11 @@ final class ShellTooltip {
         )
         dismissalTimer = timer
         RunLoop.main.add(timer, forMode: .common)
+    }
+
+    func showTransient(_ text: String, atBottomOf frame: CGRect) {
+        showTransient(text, at: CGPoint(x: frame.midX, y: frame.minY))
+        panel.setFrameOrigin(CGPoint(x: frame.midX - panel.frame.width / 2, y: frame.minY + Self.bottomInset))
     }
 
     @objc private func dismiss(_ timer: Timer) {

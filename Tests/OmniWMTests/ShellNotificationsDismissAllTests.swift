@@ -372,6 +372,32 @@ final class ShellNotificationsDismissAllTests: XCTestCase {
         }
     }
 
+    func testFinishedBatchReportsOneNoticeUnlessItWasCancelled() async throws {
+        let cases: [([ShellNotificationActionOutcome], ShellNotificationActionOutcome, [String])] = [
+            ([.dispatched, .dispatched], .dispatched, ["Notifications dismissed"]),
+            ([.dispatched, .notFound], .dispatched, ["Could not dismiss all notifications"]),
+            ([], .unavailable, ["Could not dismiss all notifications"]),
+            ([.dispatched], .cancelled, [])
+        ]
+        for (progress, outcome, expected) in cases {
+            let gate = Gate(snapshot: .init(state: "ready", items: [item(UUID()), item(UUID())]))
+            let entered = expectation(description: "native batch starts")
+            gate.entered = { _ in entered.fulfill() }
+            let controller = await controller(gate)
+            defer { controller.setListening(false) }
+            var notices: [String] = []
+            controller.onDismissAllFinished = { notices.append($0) }
+            XCTAssertTrue(controller.perform(.dismissAll))
+            let task = try XCTUnwrap(controller.actionTask)
+            await fulfillment(of: [entered], timeout: failureBound)
+            for result in progress { gate.emit(0, result) }
+            XCTAssertEqual(notices, [])
+            XCTAssertTrue(gate.finish(0, outcome))
+            await task.value
+            XCTAssertEqual(notices, expected)
+        }
+    }
+
     func testCancellationPreservesItsStateWhenPanelCleanupAlsoFails() async throws {
         let initial = ShellNotificationsData(state: "ready", items: [item(UUID()), item(UUID())])
         let gate = Gate(snapshot: initial)

@@ -59,6 +59,7 @@ final class ShellNotificationsController {
     private(set) var isListening = false
     private(set) var current = ShellNotificationsData(state: "loading")
     var onChange: (@MainActor (ShellNotificationsData) -> Void)?
+    var onDismissAllFinished: (@MainActor (String) -> Void)?
 
     init(
         url: URL = ShellNotificationStore.defaultURL,
@@ -473,6 +474,7 @@ extension ShellNotificationsController {
         default: state = "failed"
         }
         updateDismissAll(active: false, state: state, outcome: outcome)
+        reportDismissAll(state)
     }
 
     private func updateDismissAll(active: Bool? = nil, state: String, outcome: ShellNotificationActionOutcome? = nil) {
