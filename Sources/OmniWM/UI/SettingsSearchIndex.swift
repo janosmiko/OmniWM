@@ -150,6 +150,10 @@ extension SettingsSearchIndex {
             words: ["Request Permission", "Input Monitoring"]
         ),
         setting(
+            "Send another key", section: .hotkeys, anchor: "Key Remaps",
+            words: ["Key Remaps", "remap", "replace a key", "per app"]
+        ),
+        setting(
             "Shortcuts back to the defaults",
             section: .hotkeys,
             anchor: "Reset to Defaults",

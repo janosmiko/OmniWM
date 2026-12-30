@@ -51,6 +51,7 @@ struct ConfigScriptShortcutResolution: Equatable {
     var namedModes = NamedKeyModes()
     var commandLabels: [KeyboardModeLabelKey: String] = [:]
     var overrides: [ConfigScriptShortcutOverride] = []
+    var remaps: [KeyRemap] = []
     var preservingRegistrations = false
 }
 

@@ -220,6 +220,21 @@ final class ConfigScriptRecipeTests: XCTestCase {
         XCTAssertEqual(resolution.namedModes.modes.first?.entries.count, 1)
     }
 
+    func testARecipeCannotRemapKeys() async throws {
+        let fixture = Fixture(test: self)
+        let installed = try fixture.install(
+            [FlexRecipeStore.entryName: "omniwm.keymap.remap('Control+N', 'Down Arrow')"]
+        )
+        do {
+            _ = try await fixture.script.prepareRecipe(installed)
+            XCTFail("Expected a rejection")
+        } catch {
+            XCTAssertTrue(error.localizedDescription.contains("can't use keymap.remap"), error.localizedDescription)
+        }
+        XCTAssertTrue(fixture.script.acceptedRemaps.isEmpty)
+        XCTAssertTrue(fixture.store.enabled.isEmpty)
+    }
+
     func testTurningARecipeOffBeforeItsStartupRestoreKeepsItOff() async throws {
         let fixture = Fixture(test: self)
         let installed = try fixture.install([FlexRecipeStore.entryName: "omniwm.command('Restored', function() end)"])

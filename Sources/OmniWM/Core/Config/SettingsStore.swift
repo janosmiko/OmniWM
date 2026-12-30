@@ -111,6 +111,10 @@ final class SettingsStore {
         }
     }
 
+    var keyRemaps = SettingsStore.defaultExport.keyRemaps {
+        didSet { scheduleSave() }
+    }
+
     @discardableResult
     func setScriptAppRules(_ rules: [AppRule]) -> Bool {
         ruleSet.setScriptRules(rules, configured: appRules)
@@ -476,6 +480,7 @@ extension SettingsStore {
         workspaceBar.applyAppearance(export.workspaceBar, monitorOverrides: export.monitorBarSettings)
 
         appRules = export.appRules
+        keyRemaps = export.keyRemaps
         monitors.orientationOverrides = export.monitorOrientationSettings
         niri.monitorOverrides = export.monitorNiriSettings
 

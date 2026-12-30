@@ -798,20 +798,22 @@ struct FieldMessages {
     const char *badValue;
 };
 
-struct RulePassThrough {
-    std::array<omni_config_span, OMNI_CONFIG_RULE_PASS_THROUGH_LIMIT> chords;
+struct StringList {
+    std::array<omni_config_span, OMNI_CONFIG_RULE_PASS_THROUGH_LIMIT> values;
     size_t length = 0;
     bool present = false;
+    const char *badShape = "rule passThrough expects a dense list of keyboard chord strings";
+    const char *tooMany = "too many keyboard chords in rule passThrough";
+    const char *tooLong = "a keyboard chord in rule passThrough is too long";
 
     void read(lua_State *L, ConfigVM &vm, omni_config_location site) {
-        constexpr const char *badShape = "rule passThrough expects a dense list of keyboard chord strings";
         if (!lua_istable(L, -1)) {
             reject(L, vm, site, badShape);
         }
         const int table = lua_gettop(L);
         length = lua_objlen(L, table);
-        if (length > chords.size()) {
-            reject(L, vm, site, "too many keyboard chords in rule passThrough");
+        if (length > values.size()) {
+            reject(L, vm, site, tooMany);
         }
         chargeTokenBytes(L, vm, length * sizeof(omni_config_span), site);
         size_t used = 0;
@@ -824,9 +826,9 @@ struct RulePassThrough {
             }
             const auto value = token(L, vm, -1, site);
             if (value.length > OMNI_CONFIG_RULE_CHORD_BYTE_LIMIT) {
-                reject(L, vm, site, "a keyboard chord in rule passThrough is too long");
+                reject(L, vm, site, tooLong);
             }
-            chords[static_cast<size_t>(index) - 1] = value;
+            values[static_cast<size_t>(index) - 1] = value;
             ++used;
             lua_pop(L, 1);
         }
@@ -837,9 +839,49 @@ struct RulePassThrough {
     }
 };
 
+int remapKey(lua_State *L) {
+    ConfigVM &vm = declarations(L);
+    auto site = declarationSite(L, vm);
+    if (vm.invoking) {
+        reject(L, vm, site, "keymap.remap is only available while loading the config");
+    }
+    const int count = lua_gettop(L);
+    if (!vm.callbacks.remap || count < 2 || count > 3 || (!lua_isnoneornil(L, 3) && !lua_istable(L, 3))) {
+        reject(L, vm, site, "keymap.remap expects a chord, the chord to send, and an optional table");
+    }
+    if (vm.bindings == OMNI_CONFIG_DECLARATION_LIMIT) {
+        reject(L, vm, site, "config binding limit exceeded");
+    }
+    const auto from = token(L, vm, 1, site);
+    const auto to = token(L, vm, 2, site);
+    StringList apps;
+    apps.badShape = "keymap.remap apps expects a dense list of bundle ID strings";
+    apps.tooMany = "too many bundle IDs in keymap.remap apps";
+    apps.tooLong = "a bundle ID in keymap.remap apps is too long";
+    if (!lua_isnoneornil(L, 3)) {
+        lua_pushnil(L);
+        while (lua_next(L, 3)) {
+            const auto key = token(L, vm, -2, site);
+            if (std::string_view(key.data, key.length) != "apps") {
+                reject(L, vm, site, "unknown keymap.remap option; expected apps");
+            }
+            apps.read(L, vm, site);
+            if (!apps.length) {
+                reject(L, vm, site, "keymap.remap apps is empty; leave it out to remap in every app");
+            }
+            lua_pop(L, 1);
+        }
+    }
+    if (!vm.callbacks.remap(vm.context, from, to, apps.values.data(), apps.length, vm.failure, sizeof vm.failure)) {
+        reject(L, vm, site, vm.failure[0] ? vm.failure : "invalid remap");
+    }
+    vm.bindings++;
+    return 0;
+}
+
 template <bool readsPassThrough = false>
 size_t readFields(lua_State *L, ConfigVM &vm, int index, omni_config_location site, omni_config_field *fields,
-    size_t capacity, FieldMessages messages, RulePassThrough *passThrough = nullptr) {
+    size_t capacity, FieldMessages messages, StringList *passThrough = nullptr) {
     size_t count = 0;
     lua_pushnil(L);
     while (lua_next(L, index)) {
@@ -893,11 +935,11 @@ int addRule(lua_State *L) {
         reject(L, vm, site, "config rule limit exceeded");
     }
     std::array<omni_config_field, maximumRuleFields> fields;
-    RulePassThrough passThrough;
+    StringList passThrough;
     const size_t count = readFields<true>(L, vm, 1, site, fields.data(), fields.size(),
         {"too many fields in rule", "rule fields must be strings, numbers or booleans"}, &passThrough);
     if (!vm.callbacks.rule(vm.context, fields.data(), count,
-        passThrough.present ? passThrough.chords.data() : nullptr, passThrough.length,
+        passThrough.present ? passThrough.values.data() : nullptr, passThrough.length,
         site, vm.failure, sizeof vm.failure)) {
         reject(L, vm, site, vm.failure[0] ? vm.failure : "invalid rule");
     }
@@ -2085,11 +2127,13 @@ void installConfig(lua_State *L) {
     lua_setfield(L, -2, "dispatch");
     lua_pushcfunction(L, writeConfigLog, "log");
     lua_setfield(L, -2, "log");
-    lua_createtable(L, 0, 2);
+    lua_createtable(L, 0, 3);
     lua_pushcfunction(L, bindKey, "set");
     lua_setfield(L, -2, "set");
     lua_pushcfunction(L, declareMode, "mode");
     lua_setfield(L, -2, "mode");
+    lua_pushcfunction(L, remapKey, "remap");
+    lua_setfield(L, -2, "remap");
     lua_setreadonly(L, -1, true);
     lua_setfield(L, -2, "keymap");
     lua_createtable(L, 0, 3);

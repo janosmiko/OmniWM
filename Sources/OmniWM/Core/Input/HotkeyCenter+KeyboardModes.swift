@@ -203,6 +203,7 @@ extension HotkeyCenter {
 
     var keyboardTapRequiredOutsideModes: Bool {
         configuration.systemHyperTrigger.isEnabled || !sideSpecificDispatch.isEmpty || windowSwitcherEnabled
+            || keyRemapper.needsTap
     }
 
     private var keyboardModeCaptureUnavailable: Bool {

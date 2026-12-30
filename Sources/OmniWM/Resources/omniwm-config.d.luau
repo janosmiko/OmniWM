@@ -247,6 +247,22 @@ export type OmniWMSettings = {
     island: {
         enabled: boolean?,
     }?,
+    keyRemaps: { {
+        apps: { string }?,
+        from: string | {
+            keyCode: number,
+            left: number?,
+            modifiers: number,
+            right: number?,
+        },
+        id: string?,
+        to: string | {
+            keyCode: number,
+            left: number?,
+            modifiers: number,
+            right: number?,
+        },
+    } }?,
     keyboardModes: {
         pauseTimeoutSeconds: number?,
     }?,
@@ -994,6 +1010,7 @@ export type ConfigKeymap =
     { read set: (chord: string, action: ConfigAction, options: { read modeKey: string?, read mode: string?, read label: string?, read repeatWhileHeld: boolean?, read onRelease: boolean?, read reads: nil }?) -> () }
     & { read set: (chord: string, callback: ConfigFunction, options: { read modeKey: string?, read mode: string?, read label: string?, read repeatWhileHeld: boolean?, read onRelease: boolean?, read reads: { read [number]: ConfigRead }? }?) -> () }
     & { read mode: (name: string, options: { read oneShot: boolean? }?) -> ConfigAction }
+    & { read remap: (from: string, to: string, options: { read apps: { string }? }?) -> () }
 export type ConfigTimers = { read timer: (interval: ConfigTimerOptions, handler: () -> ()) -> ConfigTimer }
     & { read timer: (interval: ConfigTimerOptions, handler: ConfigFunction, callbackOptions: ConfigReadOptions) -> ConfigTimer }
 

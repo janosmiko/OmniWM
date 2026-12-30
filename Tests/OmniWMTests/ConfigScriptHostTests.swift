@@ -294,11 +294,13 @@ final class ConfigScriptHostTests: XCTestCase {
         let loops = [
             "omniwm.cmd.openCommandPalette()",
             "omniwm.keymap.set('Option+J', action)",
+            "omniwm.keymap.remap('Control+N', 'Down Arrow')",
             "omniwm.on('workspace.active', function() end)"
         ]
         for statement in loops {
             for count in [limit, limit + 1] {
-                let firstAction = statement.contains("keymap") ? "local action = omniwm.cmd.openCommandPalette()" : ""
+                let firstAction = statement
+                    .contains("keymap.set") ? "local action = omniwm.cmd.openCommandPalette()" : ""
                 let script = "\(firstAction)\nfor i = 1, \(count) do \(statement) end"
                 var callbacks = omni_config_callbacks(
                     resolve: { _, _, _, _, _, actionID, _, _ in
@@ -310,7 +312,8 @@ final class ConfigScriptHostTests: XCTestCase {
                     named_function: { _, event, _, _, _, _, _, _ in event },
                     effect: nil, window: nil, mark: nil, workspace: nil, rule_apply: nil, shell_control: nil,
                     dwindle: nil, mode: nil,
-                    store: omni_config_store_callbacks(), launch_capture: nil, batch: nil, placement: nil
+                    store: omni_config_store_callbacks(), launch_capture: nil, batch: nil, placement: nil,
+                    remap: { _, _, _, _, _, _, _ in true }
                 )
                 var stats = omni_config_stats()
                 var message = [CChar](repeating: 0, count: 256)

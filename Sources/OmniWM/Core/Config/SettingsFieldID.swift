@@ -3,7 +3,7 @@
 
 enum SettingsFieldID: String, CaseIterable {
     case appRules, appTheming, appearance, borders, clipboard, commandPalette, dwindle, focus, gaps, general, gestures
-    case hiddenBar, hotkeys, island, keyboardModes, launcher, monitorBarOverrides, monitorBorderOverrides
+    case hiddenBar, hotkeys, island, keyRemaps, keyboardModes, launcher, monitorBarOverrides, monitorBorderOverrides
     case monitorDwindleOverrides, monitorGapOverrides, monitorNiriOverrides, monitorOrientationOverrides, monitors
     case mouseWarp, niri, overview, quakeTerminal, routing, scratchpads, shellPermissions, statusBar, statusMenu
     case windowSwitcher, workspaceBar, workspaces

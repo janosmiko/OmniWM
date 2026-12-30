@@ -38,6 +38,22 @@ wm.on("keybinds.submap", function(e: ConfigSubmapEvent)
 end)
 ```
 
+## Key remaps
+
+A key remap sends another key when you press a shortcut. For example, `Control + N` can move down in the lists of an app that knows only the arrow keys. Add remaps in **Settings > Shortcuts > Key remaps**, or with `omniwm.keymap.remap` in [`init.luau`](/config/init-luau/#functions):
+
+```lua
+omniwm.keymap.remap("Control+N", "Down Arrow", { apps = { "com.1password.1password" } })
+omniwm.keymap.remap("Control+P", "Up Arrow", { apps = { "com.1password.1password" } })
+```
+
+- The modifiers must match exactly: a remap of `Control + N` ignores `Control + Shift + N`.
+- A remap for the app in front wins over a remap for every app. After that, `init.luau` wins over Settings.
+- A remap wins over an OmniWM shortcut on the same chord. Key modes, shortcuts with a `Left` or `Right` modifier, and the shortcuts of an open Command Palette or Overview win over a remap.
+- Remaps stop while shortcuts are paused.
+- Settings cannot record `Escape`, because it cancels the recording. Write that remap in `init.luau` or `settings.luau`.
+- Remaps need the Input Monitoring permission and stop while Secure Input is on.
+
 ## When a shortcut does not fire
 
 Confirm the binding and any registration warning in **Settings > Shortcuts**, then check **Settings > Troubleshooting** for related diagnostics. If skhd, Raycast, or another shortcut utility is still running with the same binding, stop it or reassign the conflicting shortcut before editing `settings.luau`.

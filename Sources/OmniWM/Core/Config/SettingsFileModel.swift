@@ -32,6 +32,7 @@ struct SettingsFileModel: Codable, Equatable {
     var hotkeys: [HotkeyBinding]
     var workspaces: [WorkspaceConfiguration]
     var appRules: [AppRule]
+    var keyRemaps: [KeyRemap]
     var monitorBarOverrides: [MonitorBarSettings]
     var monitorOrientationOverrides: [MonitorOrientationSettings]
     var monitorNiriOverrides: [MonitorNiriSettings]
@@ -189,6 +190,7 @@ extension SettingsFileModel {
         hotkeys = try Self.decodeHotkeys(from: container)
         workspaces = try container.decode([WorkspaceConfiguration].self, forKey: .workspaces)
         appRules = try container.decode([AppRule].self, forKey: .appRules)
+        keyRemaps = try Self.decodeOptionalTable(.keyRemaps, from: container) ?? []
         monitorBarOverrides = try container
             .decodeIfPresent([MonitorBarSettings].self, forKey: .monitorBarOverrides) ?? []
         monitorOrientationOverrides = try container.decodeIfPresent(
@@ -246,6 +248,7 @@ extension SettingsFileModel {
         hotkeys = export.hotkeyBindings
         workspaces = export.workspaceConfigurations
         appRules = export.appRules
+        keyRemaps = export.keyRemaps
         monitorBarOverrides = export.monitorBarSettings
         monitorOrientationOverrides = export.monitorOrientationSettings
         monitorNiriOverrides = export.monitorNiriSettings
@@ -278,6 +281,7 @@ extension SettingsFileModel {
             scratchpads: scratchpads,
             monitorBarSettings: monitorBarOverrides,
             appRules: appRules,
+            keyRemaps: keyRemaps,
             monitorOrientationSettings: monitorOrientationOverrides,
             monitorNiriSettings: monitorNiriOverrides,
             dwindle: dwindle,

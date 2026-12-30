@@ -35,7 +35,7 @@ struct HotkeySettingsView: View {
 }
 
 enum HotkeyPane: Equatable {
-    case command(String), hyper, modes, secure, reset
+    case command(String), hyper, modes, secure, remaps, reset
 
     static func destination(_ route: SettingsRoute, index: HotkeyIndex) -> Self? {
         if let id = route.itemID, index.byID[id] != nil { return .command(id) }
@@ -48,6 +48,7 @@ enum HotkeyPane: Equatable {
              "Keyboard Modes": return .modes
         case "Pause Palette Paste During Secure Input",
              "Automatically Show Secure Input Explanation": return .secure
+        case "Key Remaps": return .remaps
         case "Reset to Defaults",
              "Reset Hotkeys": return .reset
         default: return nil

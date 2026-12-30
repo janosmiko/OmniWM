@@ -38,6 +38,7 @@ struct SettingsExport: Equatable {
     var monitorBarSettings: [MonitorBarSettings]
 
     var appRules: [AppRule]
+    var keyRemaps: [KeyRemap] = []
     var monitorOrientationSettings: [MonitorOrientationSettings]
     var monitorNiriSettings: [MonitorNiriSettings]
 

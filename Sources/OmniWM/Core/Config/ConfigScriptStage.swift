@@ -16,6 +16,7 @@ struct ConfigScriptStage {
     var namedCommands: [ConfigScriptNamedCommand] = []
     var events: [ConfigScriptEventListener] = []
     var namedModes: [ConfigScriptNamedMode] = []
+    var remaps: [KeyRemap] = []
     var sources: ConfigScriptSources
     var store: ConfigScriptStoreAccess?
     private var ruleIDs: [UUID: Int] = [:]
@@ -234,7 +235,7 @@ extension ConfigScriptStage {
             },
             store: storeCallbacks,
             launch_capture: launchCaptureCallback,
-            batch: batchCallback, placement: placementCallback
+            batch: batchCallback, placement: placementCallback, remap: remapCallback
         )
     }
 

@@ -214,6 +214,7 @@ final class EventInterpreter: EventIntakeSink {
     ) {
         switch event {
         case let .activated(pid):
+            controller.hotkeys.setFrontmostApp(controller.appInfoCache.bundleId(for: pid))
             controller.scheduleAppFullscreenRefresh()
             AppAXContextRegistry.contexts[pid]?.restoreEnhancedUIIfIdle()
             if WindowAdmissionTrace.shared.isActive { controller.axEventHandler.traceFrontmostApplication(pid: pid) }

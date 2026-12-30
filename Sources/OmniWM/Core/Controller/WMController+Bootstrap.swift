@@ -276,6 +276,7 @@ extension WMController {
             force: force,
             preservingRegistrations: resolved?.preservingRegistrations == true
         )
+        updateKeyRemaps()
         keyboardModeIndicator.commandLabels = resolved?.commandLabels ?? [:]
         mouseEventHandler.syncTapFilterSnapshot()
         layoutRefreshController.slidePictures?.setShortcuts(enabledBindings)
@@ -288,6 +289,10 @@ extension WMController {
         refreshHotkeyFailureSnapshots()
         refreshDiagnosticsIssues()
         refreshKeyboardModeIndicator()
+    }
+
+    func updateKeyRemaps() {
+        hotkeys.updateKeyRemaps((configScript?.acceptedRemaps ?? []) + settings.keyRemaps)
     }
 
     func presentationShortcuts() -> PresentationShortcuts {

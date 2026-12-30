@@ -47,7 +47,11 @@ extension HotkeyCenter {
     }
 
     func yieldsCommandShortcut(_ binding: KeyBinding) -> Bool {
-        Self.yields(binding, to: presentationShortcutChords) || Self.yields(binding, to: ruleShortcutChords)
+        yieldsToPresentation(binding) || Self.yields(binding, to: ruleShortcutChords)
+    }
+
+    func yieldsToPresentation(_ binding: KeyBinding) -> Bool {
+        Self.yields(binding, to: presentationShortcutChords)
     }
 
     private static func sameChords(_ previous: borrowing [KeyBinding], _ next: borrowing [KeyBinding]) -> Bool {

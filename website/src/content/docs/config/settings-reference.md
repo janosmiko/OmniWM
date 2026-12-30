@@ -821,6 +821,29 @@ return {
 }
 ```
 
+## keyRemaps
+
+Array of [key remaps](/guides/keyboard-shortcuts/#key-remaps), editable in **Settings > Shortcuts > Key remaps**. Empty by default.
+
+| Key | Type | Description |
+| --- | --- | --- |
+| `id` *(optional)* | string (UUID) | Stable remap identity; generated if omitted. |
+| `from` | string | Chord to replace, with the same names as [`hotkeys`](#hotkeys). |
+| `to` | string | Chord to send. |
+| `apps` *(optional)* | string array | Bundle IDs of the apps where the remap works. Every app if omitted or empty. |
+
+```lua
+return {
+    keyRemaps = {
+        {
+            apps = { "com.1password.1password" },
+            from = "Control+N",
+            to = "Down Arrow",
+        },
+    },
+}
+```
+
 ## shellPermissions
 
 **Settings > Permissions** writes these decisions to the app’s `settings.luau`. They are separate from widget `settings.luau` declarations and `shell.luau` layout/options. External edits are live-reloaded. The section is optional: missing widget/program lists are empty, and missing service switches default to on.

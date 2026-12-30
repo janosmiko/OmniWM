@@ -129,4 +129,5 @@ The full schema is documented key by key in the [Settings Reference](/config/set
 | [`hotkeys`](/config/settings-reference/#hotkeys) | One entry per assignable action |
 | [`workspaces`](/config/settings-reference/#workspaces) | Workspace definitions |
 | [`appRules`](/config/settings-reference/#apprules) | Per-app window rules |
+| [`keyRemaps`](/config/settings-reference/#keyremaps) | Keys that send another key, in every app or in chosen apps |
 | [`monitor*Overrides`](/config/settings-reference/#per-monitor-overrides) | Per-monitor bar, orientation, Niri, Dwindle, and gap overrides |

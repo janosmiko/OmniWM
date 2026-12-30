@@ -24,6 +24,7 @@ extension SettingsStore {
             scratchpads: SettingsExport.Scratchpads(labels: scratchpadLabels, autoHide: scratchpadAutoHide),
             monitorBarSettings: workspaceBar.monitorOverrides,
             appRules: appRules,
+            keyRemaps: keyRemaps,
             monitorOrientationSettings: monitors.orientationOverrides,
             monitorNiriSettings: niri.monitorOverrides,
             dwindle: dwindle.export(),

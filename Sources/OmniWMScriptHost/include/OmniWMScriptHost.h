@@ -684,6 +684,8 @@ typedef struct omni_config_placement_policy {
 } omni_config_placement_policy;
 
 typedef bool (*omni_config_placement_callback)(void *context, const omni_config_placement_policy *policy);
+typedef bool (*omni_config_remap_callback)(void *context, omni_config_span from, omni_config_span to,
+    const omni_config_span *apps, size_t app_count, char *error, size_t capacity);
 
 typedef struct omni_config_callbacks {
     bool (*resolve)(void *context, uint16_t group, const omni_config_word *words, size_t count,
@@ -719,6 +721,7 @@ typedef struct omni_config_callbacks {
     omni_config_launch_capture_callback launch_capture;
     omni_config_batch_callback batch;
     omni_config_placement_callback placement;
+    omni_config_remap_callback remap;
 } omni_config_callbacks;
 
 typedef struct omni_config_stats {

@@ -54,6 +54,7 @@ final class HotkeyCenter {
     }
 
     var heldTapKeys = HeldTapKeys()
+    var keyRemapper = KeyRemapper()
     var mouseButtonDispatch: [MouseButtonBinding: HotkeyCommand] = [:]
     var paletteShortcutChords: [KeyBinding] = []
     var overviewShortcutChords: [KeyBinding] = []
@@ -298,6 +299,7 @@ final class HotkeyCenter {
             retireHeldBindings()
         } else {
             heldTapKeys.clear()
+            keyRemapper.releaseAll()
         }
         releaseKeyboardModeCapture(reconcileTap: reconcileTap)
     }
@@ -401,15 +403,26 @@ extension HotkeyCenter {
                 return nil
             }
             if extraFlags != 0 { event.flags = hyperTrigger.addingModifiers(extraFlags, to: event.flags) }
+            keyRemapper.keyDown(
+                keyCode, rawFlags: event.flags.rawValue,
+                isRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0,
+                allows: allowsRemap
+            )?.apply(to: event)
             return Unmanaged.passUnretained(event)
         case .keyUp:
             if releaseSuppressedKey(keyCode) {
                 return nil
             }
-            return applyHyperTriggerDecision(
+            let remap = keyRemapper.keyUp(keyCode)
+            let released = applyHyperTriggerDecision(
                 hyperTrigger.handleKeyUp(keyCode, timestamp: timestamp),
                 to: event
             )
+            if let remap {
+                if released != nil { remap.apply(to: event) }
+                updateEventTapEnablement()
+            }
+            return released
         default:
             return Unmanaged.passUnretained(event)
         }

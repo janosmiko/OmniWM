@@ -18,6 +18,7 @@ struct ConfigScriptRecipePublication {
     ) {
         self.shortcuts = shortcuts
         self.shortcuts.preservingRegistrations = preservingRegistrations
+        self.shortcuts.remaps = user?.remaps ?? []
         rules = user?.rules ?? []
         commands = user?.namedCommands ?? []
         placements = user?.placements ?? []
@@ -32,6 +33,9 @@ struct ConfigScriptRecipePublication {
             evaluation.bindings, parsedWith: recipe.hyperMask, hyperMask: hyperMask, forceValidation: true
         )
         if let error = validated.error { throw recipe.failure(error.message, source: error.source, line: error.line) }
+        guard evaluation.remaps.isEmpty else {
+            throw recipe.failure("A recipe can't use keymap.remap. Declare the remap in init.luau.")
+        }
         try checkLimits(recipe)
         try checkShortcuts(
             validated.validatedBindings.filter { settings.isCommandFeatureEnabled($0.command) }, for: recipe

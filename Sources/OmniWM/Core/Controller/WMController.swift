@@ -384,6 +384,7 @@ extension WMController {
         let shouldEnableHotkeys = desiredHotkeysEnabled && isEnabled && hasStartedServices
         hotkeysEnabled = shouldEnableHotkeys
         if shouldEnableHotkeys {
+            hotkeys.setFrontmostApp(NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
             hotkeys.start()
         } else {
             hotkeys.stop()

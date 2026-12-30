@@ -65,6 +65,10 @@ final class ConfigScriptController {
         requested != nil && !recipeRuntime.didStart
     }
 
+    var acceptedRemaps: [KeyRemap] {
+        userEvaluation?.remaps ?? []
+    }
+
     var effectiveBindings: [HotkeyBinding] {
         shortcutResolution.scriptBindings
     }
@@ -149,6 +153,7 @@ final class ConfigScriptController {
         if let hotkeys = wmController?.hotkeys {
             hotkeys.retireHeldBindings()
             hotkeys.updateNamedKeyModes(NamedKeyModes())
+            hotkeys.updateKeyRemaps(settings.keyRemaps)
         }
         if !acceptedCommands.isEmpty {
             acceptedCommands.removeAll()
@@ -394,6 +399,7 @@ extension ConfigScriptController {
         if rulesChanged { onRulesChanged?() }
         if previous.scriptBindings != resolved.scriptBindings || previous.namedModes != resolved.namedModes
             || previous.overrides != resolved.overrides || previous.commandLabels != resolved.commandLabels
+            || previous.remaps != resolved.remaps
         {
             didChangeBindings(resolved)
         }
@@ -421,7 +427,8 @@ extension ConfigScriptController {
     private func resolve(
         _ validated: ConfigScriptValidatedShortcuts, inputs: ShortcutInputs
     ) -> ConfigScriptShortcutResolution {
-        let resolved = validated.resolve(base: inputs.base, modes: acceptedNamedModes, settings: settings)
+        var resolved = validated.resolve(base: inputs.base, modes: acceptedNamedModes, settings: settings)
+        resolved.remaps = userEvaluation?.remaps ?? []
         shortcutInputs = inputs
         shortcutResolution = resolved
         if maskedBindingChords != validated.masked { maskedBindingChords = validated.masked }

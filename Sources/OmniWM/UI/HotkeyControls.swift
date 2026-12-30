@@ -168,6 +168,7 @@ struct HotkeyOptions: View {
         case .hyper: hyper
         case .modes: modes
         case .secure: secure
+        case .remaps: KeyRemapCard(context: context)
         case .reset: reset
         default: EmptyView()
         }
@@ -190,6 +191,8 @@ struct HotkeyOptions: View {
             button(.modes, "Keyboard modes", "Prefix and window")
             Divider()
             button(.secure, "Password entry", "Secure Input")
+            Divider()
+            button(.remaps, "Key remaps", settings.keyRemaps.isEmpty ? "None" : settings.keyRemaps.count.formatted())
         }
         .padding(16)
         .settingsPanel(tint: .mint)
