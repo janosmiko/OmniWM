@@ -105,6 +105,7 @@ final class InputTapThread: @unchecked Sendable {
 extension InputTapThread {
     nonisolated func evaluateTap(type: CGEventType, event: CGEvent) -> CGEvent? {
         let snap = filterSnapshot
+        if consumesMissionControlClick(type: type, event: event, snap: snap) { return nil }
         if snap.isInputSuppressed {
             if snap.activeCapture?.isMove == true {
                 if type == .leftMouseUp {
@@ -155,6 +156,28 @@ extension InputTapThread {
 
         default:
             return event
+        }
+    }
+
+    private nonisolated func consumesMissionControlClick(
+        type: CGEventType,
+        event: CGEvent,
+        snap: TapFilterSnapshot
+    ) -> Bool {
+        guard snap.missionControlButton != nil || snap.missionControlPress != nil else { return false }
+        let location = ScreenCoordinateSpace.toAppKit(point: event.location)
+        switch filterLock.withLock({ $0.handleMissionControlClick(type, at: location) }) {
+        case .pass:
+            return false
+        case .swallow:
+            return true
+        case let .close(token):
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    MouseEventHandler._instance?.controller?.missionControlCloseController.close(token)
+                }
+            }
+            return true
         }
     }
 

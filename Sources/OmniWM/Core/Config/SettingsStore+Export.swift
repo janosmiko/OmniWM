@@ -62,6 +62,7 @@ extension SettingsStore {
         export.tileSettingsWindow = tileSettingsWindow
         export.externalClaimsEnabled = externalClaimsEnabled
         export.workspaceSlideDirection = workspaceSlideDirection
+        export.missionControlCloseButtons = missionControlCloseButtons
     }
 
     func applyServiceSettings(_ export: SettingsExport) {
@@ -80,6 +81,7 @@ extension SettingsStore {
         workspaceSlideDirection = export.workspaceSlideDirection
         pausePalettePasteDuringSecureInput = export.pausePalettePasteDuringSecureInput
         showSecureInputExplanation = export.showSecureInputExplanation
+        missionControlCloseButtons = export.missionControlCloseButtons
         clipboard.apply(export.clipboard)
         launcher = export.launcher
         commandPalette.apply(export.commandPalette)

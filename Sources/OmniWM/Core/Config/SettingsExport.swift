@@ -62,6 +62,7 @@ struct SettingsExport: Equatable {
     var focusBorderFadeInDuration = FocusBorderFadeDuration.defaultValue
     var pausePalettePasteDuringSecureInput = true
     var showSecureInputExplanation = true
+    var missionControlCloseButtons = true
 
     var launcher = LauncherConfiguration()
     var commandPalette = CommandPalette()

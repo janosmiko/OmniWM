@@ -33,6 +33,7 @@ final class SettingsStore {
     var onIPCEnabledChanged: (@MainActor (Bool) -> Void)?
     var onSlideWorkspaceSwitchesChanged: (@MainActor () -> Void)?
     var onShowSecureInputExplanationChanged: (@MainActor (Bool) -> Void)?
+    var onMissionControlCloseButtonsChanged: (@MainActor () -> Void)?
     var onExternalSettingsReloaded: (@MainActor () -> Void)?
     var onConfirmedSettingsEdit: (@MainActor () -> Void)?
     var onConfigNoticeChanged: (@MainActor () -> Void)?
@@ -181,6 +182,12 @@ final class SettingsStore {
     var showSecureInputExplanation = SettingsStore.defaultExport.showSecureInputExplanation {
         didSet {
             saveChange(\.showSecureInputExplanation, from: oldValue) { onShowSecureInputExplanationChanged?($0) }
+        }
+    }
+
+    var missionControlCloseButtons = SettingsStore.defaultExport.missionControlCloseButtons {
+        didSet {
+            saveChange(\.missionControlCloseButtons, from: oldValue) { _ in onMissionControlCloseButtonsChanged?() }
         }
     }
 

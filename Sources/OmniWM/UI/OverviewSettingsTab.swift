@@ -22,6 +22,14 @@ struct OverviewSettingsTab: View {
             }
             .id("Overview")
 
+            Section("Mission Control") {
+                Toggle("Close Buttons in Mission Control", isOn: $settings.missionControlCloseButtons)
+                    .id("Close Buttons in Mission Control")
+                    .settingsField(.generalMissionControlCloseButtons)
+                SettingsCaption("Point at a window in macOS Mission Control to show its close button.")
+            }
+            .id("Mission Control")
+
             Section("Layout") {
                 SettingsSliderRow(
                     field: .init(.overviewZoom),

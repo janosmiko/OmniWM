@@ -171,6 +171,21 @@ final class SettingsFileModelTests: XCTestCase {
         XCTAssertTrue(settings.showSecureInputExplanation)
     }
 
+    @MainActor
+    func testMissionControlCloseButtonsDefaultOnAndRoundTrip() throws {
+        let settings = makeSettingsStore()
+        XCTAssertTrue(settings.missionControlCloseButtons)
+
+        settings.missionControlCloseButtons = false
+        let data = try SettingsLuauDocument.initialSource(settings.toExport())
+        settings.missionControlCloseButtons = true
+        settings.applyExport(try SettingsLuauDocument(data).export)
+        XCTAssertFalse(settings.missionControlCloseButtons)
+
+        settings.applyExport(try SettingsLuauDocument(Data("return {}".utf8)).export)
+        XCTAssertTrue(settings.missionControlCloseButtons)
+    }
+
     func testSlideWorkspaceSwitchesDefaultsOffAndRoundTrips() throws {
         var export = SettingsExport.defaults()
         XCTAssertFalse(export.slideWorkspaceSwitches)

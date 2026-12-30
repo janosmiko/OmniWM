@@ -240,6 +240,12 @@ extension SettingsSearchIndex {
         setting("Reset to Auto", section: .monitors, tab: "behavior", anchor: "Reset to Auto"),
         setting("Overview", section: .overview, anchor: "Overview"),
         setting("Enable Overview", section: .overview, anchor: "Enable Overview"),
+        setting("Mission Control", section: .overview, anchor: "Mission Control"),
+        setting(
+            "Close Buttons in Mission Control",
+            section: .overview,
+            anchor: "Close Buttons in Mission Control"
+        ),
         setting("Layout", section: .overview, anchor: "Layout"),
         setting("Zoom", section: .overview, anchor: "Zoom"),
         setting("Input", section: .overview, anchor: "Input"),

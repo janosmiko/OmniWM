@@ -58,6 +58,7 @@ struct SettingsFileModel: Codable, Equatable {
         var focusBorderFadeInDuration: Double?
         var pausePalettePasteDuringSecureInput: Bool?
         var showSecureInputExplanation: Bool?
+        var missionControlCloseButtons: Bool?
         var workspaceAutoBackAndForth: Bool?
         var workspaceSwitchWrapAround: Bool?
         var restoreReopenedAppWindows: Bool?
@@ -94,6 +95,7 @@ extension SettingsFileModel.General {
             focusBorderFadeInDuration: FocusBorderFadeDuration.normalized(export.focusBorderFadeInDuration),
             pausePalettePasteDuringSecureInput: export.pausePalettePasteDuringSecureInput,
             showSecureInputExplanation: export.showSecureInputExplanation,
+            missionControlCloseButtons: export.missionControlCloseButtons,
             workspaceAutoBackAndForth: export.workspaceAutoBackAndForth,
             workspaceSwitchWrapAround: export.workspaceSwitchWrapAround,
             restoreReopenedAppWindows: export.restoreReopenedAppWindows
@@ -107,6 +109,7 @@ extension SettingsFileModel.General {
         export.workspaceAutoBackAndForth = workspaceAutoBackAndForth ?? false
         export.workspaceSwitchWrapAround = workspaceSwitchWrapAround ?? true
         export.restoreReopenedAppWindows = restoreReopenedAppWindows ?? false
+        export.missionControlCloseButtons = missionControlCloseButtons ?? true
         export.focusBorderFadeIn = focusBorderFadeIn ?? false
         export.focusBorderFadeInDuration = FocusBorderFadeDuration.normalized(
             focusBorderFadeInDuration ?? FocusBorderFadeDuration.defaultValue

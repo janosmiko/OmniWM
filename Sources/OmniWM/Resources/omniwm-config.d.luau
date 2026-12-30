@@ -184,6 +184,7 @@ export type OmniWMSettings = {
         hotkeysEnabled: boolean?,
         hyperKeyModifiers: string?,
         ipcEnabled: boolean?,
+        missionControlCloseButtons: boolean?,
         pausePalettePasteDuringSecureInput: boolean?,
         preventSleepEnabled: boolean?,
         restoreReopenedAppWindows: boolean?,

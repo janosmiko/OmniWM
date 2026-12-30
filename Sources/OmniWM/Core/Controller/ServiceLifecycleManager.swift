@@ -148,6 +148,7 @@ final class ServiceLifecycleManager {
         connectAXFrameCallbacks(controller)
         workspaceObservation.setupWorkspaceObservation()
         controller.mouseEventHandler.setup()
+        controller.missionControlCloseController.sync()
         controller.syncMouseWarpPolicy()
         controller.syncWorkspaceBarRevealMonitor()
         monitorConfiguration.startObserving()
@@ -301,6 +302,7 @@ final class ServiceLifecycleManager {
         disconnectAXCallbacks(controller)
         controller.workspaceManager.onGapsChanged = nil
 
+        controller.missionControlCloseController.sync()
         controller.mouseEventHandler.cleanup()
         controller.layoutRefreshController.resetState()
         controller.shellAppWindowManager.restoreForManagementStop(hostedRestorations)

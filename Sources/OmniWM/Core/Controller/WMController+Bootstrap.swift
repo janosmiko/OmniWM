@@ -85,6 +85,9 @@ extension WMController {
         settings.onShowSecureInputExplanationChanged = { [weak self] enabled in
             self?.secureInputIndicator.showsExplanationAutomatically = enabled
         }
+        settings.onMissionControlCloseButtonsChanged = { [weak self] in
+            self?.missionControlCloseController.sync()
+        }
         tabRailManager.ringOrderedAbove = { [weak self] in self?.surfaceReconciler.ringWindowId(orderedAbove: $0) }
         tabRailManager.onDrag = { [weak self] drag in
             self?.mouseEventHandler.handleTabRailDrag(drag)
