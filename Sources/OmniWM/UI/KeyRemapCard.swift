@@ -51,7 +51,11 @@ struct KeyRemapCard: View {
                 }
             }
         }
-        .onAppear { apps = context.controller.runningAppsForRulePicker() }
+        .onAppear(perform: refreshApps)
+        // An app such as 1Password joins the list only when it opens a window, so one read is not enough.
+        .onReceive(
+            NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didActivateApplicationNotification)
+        ) { _ in refreshApps() }
         .onDisappear(perform: stopRecording)
     }
 
@@ -141,6 +145,10 @@ struct KeyRemapCard: View {
             guard let index = remaps.firstIndex(where: { $0.id == id }) else { return }
             if isSource { remaps[index].from = key } else { remaps[index].to = key }
         }
+    }
+
+    private func refreshApps() {
+        apps = context.controller.runningAppsForRulePicker()
     }
 
     private func stopRecording() {
