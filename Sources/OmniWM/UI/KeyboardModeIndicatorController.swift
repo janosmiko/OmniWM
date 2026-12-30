@@ -197,6 +197,7 @@ struct KeyboardModeIndicatorView: View {
         case .paused: "Shortcuts paused"
         case .prefix: "Prefix · Escape cancels"
         case .normal,
+             .hints,
              .window: "Window mode · Escape exits"
         case .named: "\(name ?? "Key mode") · Escape exits"
         }

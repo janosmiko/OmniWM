@@ -26,6 +26,8 @@ public enum IPCCommand: Equatable, Sendable {
     case scratchpad(IPCScratchpadCommand)
     case openMenuAnywhere
     case openSettings
+    case showHints
+    case showRightClickHints
     case shellAppOpen(appID: String)
     case shellAppNewWindow(appID: String)
 
@@ -79,6 +81,10 @@ public enum IPCCommand: Equatable, Sendable {
             .openMenuAnywhere
         case .openSettings:
             .openSettings
+        case .showHints:
+            .showHints
+        case .showRightClickHints:
+            .showRightClickHints
         case .shellAppOpen:
             .shellAppOpen
         case .shellAppNewWindow:
@@ -111,8 +117,7 @@ public enum IPCCommand: Equatable, Sendable {
         case .openCommandPalette: self = try arguments.requireNoArguments(.openCommandPalette)
         case .openCommandPaletteMode:
             self = try .openCommandPaletteMode(mode: arguments.paletteMode())
-        case .windowSwitcher:
-            self = try arguments.windowSwitcher()
+        case .windowSwitcher: self = try arguments.windowSwitcher()
         case .raiseAllFloatingWindows: self = try arguments.requireNoArguments(.raiseAllFloatingWindows)
         case .toggleFloatingFocus: self = try arguments.requireNoArguments(.toggleFloatingFocus)
         case .rescueOffscreenWindows: self = try arguments.requireNoArguments(.rescueOffscreenWindows)
@@ -134,6 +139,8 @@ public enum IPCCommand: Equatable, Sendable {
             self = try .scratchpad(IPCScratchpadCommand(name: name, arguments: arguments))
         case .openMenuAnywhere: self = try arguments.requireNoArguments(.openMenuAnywhere)
         case .openSettings: self = try arguments.requireNoArguments(.openSettings)
+        case .showHints: self = try arguments.requireNoArguments(.showHints)
+        case .showRightClickHints: self = try arguments.requireNoArguments(.showRightClickHints)
         case .shellAppOpen:
             self = try .shellAppOpen(appID: arguments.appID())
         case .shellAppNewWindow:

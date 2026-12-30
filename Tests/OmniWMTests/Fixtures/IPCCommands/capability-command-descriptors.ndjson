@@ -89,6 +89,8 @@
 {"arguments":[{"kind":"scratchpad-index","summary":"Scratchpad slot from 1 to 10."}],"commandWords":["scratchpad","toggle"],"layoutCompatibility":"shared","name":"scratchpad-toggle","path":"command scratchpad toggle <number>","summary":"Show or hide a scratchpad's windows."}
 {"arguments":[],"commandWords":["open-menu-anywhere"],"layoutCompatibility":"shared","name":"open-menu-anywhere","path":"command open-menu-anywhere","summary":"Open the menu surface anywhere."}
 {"arguments":[],"commandWords":["open-settings"],"layoutCompatibility":"shared","name":"open-settings","path":"command open-settings","summary":"Open OmniWM Settings, or bring it forward if it's open."}
+{"arguments":[],"commandWords":["show-hints"],"layoutCompatibility":"shared","name":"show-hints","path":"command show-hints","summary":"Show keyboard hints for a left click."}
+{"arguments":[],"commandWords":["show-right-click-hints"],"layoutCompatibility":"shared","name":"show-right-click-hints","path":"command show-right-click-hints","summary":"Show keyboard hints for a right click."}
 {"arguments":[],"commandWords":["toggle-workspace-bar"],"layoutCompatibility":"shared","name":"toggle-workspace-bar","path":"command toggle-workspace-bar","summary":"Toggle runtime workspace bar visibility."}
 {"arguments":[],"commandWords":["hidden-bar","panel"],"layoutCompatibility":"shared","name":"hidden-bar-panel","path":"command hidden-bar panel","summary":"Toggle the hidden-bar items panel."}
 {"arguments":[],"commandWords":["toggle-quake-terminal"],"layoutCompatibility":"shared","name":"toggle-quake-terminal","path":"command toggle-quake-terminal","summary":"Toggle the configured Quake terminal."}

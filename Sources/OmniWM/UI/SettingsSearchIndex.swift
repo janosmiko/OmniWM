@@ -154,6 +154,10 @@ extension SettingsSearchIndex {
             words: ["Key Remaps", "remap", "replace a key", "per app"]
         ),
         setting(
+            "Keyboard hints", section: .hotkeys, anchor: "Keyboard Hints",
+            words: ["Show Hints", "click with the keyboard", "hint letters", "app rules", "roles"]
+        ),
+        setting(
             "Shortcuts back to the defaults",
             section: .hotkeys,
             anchor: "Reset to Defaults",

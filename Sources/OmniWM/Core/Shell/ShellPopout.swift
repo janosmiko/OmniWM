@@ -69,6 +69,12 @@ final class ShellPopout {
         case drawer(ShellDrawerChrome)
     }
 
+    private static let owners = NSMapTable<NSWindow, ShellPopout>.weakToWeakObjects()
+
+    static func owner(of window: NSWindow) -> ShellPopout? {
+        owners.object(forKey: window).flatMap { $0.closing ? nil : $0 }
+    }
+
     let widget: String
     let key: ShellBarKey
     let surface: ShellWidgetSurface
@@ -118,6 +124,7 @@ final class ShellPopout {
         guard let drawer else {
             let panel = ShellPopoutPanel(content: surface.view)
             chrome = .popover(panel)
+            Self.owners.setObject(self, forKey: panel)
             surface.onShapeChange = { [weak self] in
                 self?.pointerMoved()
             }

@@ -3,10 +3,10 @@
 
 enum SettingsFieldID: String, CaseIterable {
     case appRules, appTheming, appearance, borders, clipboard, commandPalette, dwindle, focus, gaps, general, gestures
-    case hiddenBar, hotkeys, island, keyRemaps, keyboardModes, launcher, monitorBarOverrides, monitorBorderOverrides
-    case monitorDwindleOverrides, monitorGapOverrides, monitorNiriOverrides, monitorOrientationOverrides, monitors
-    case mouseWarp, niri, overview, quakeTerminal, routing, scratchpads, shellPermissions, statusBar, statusMenu
-    case windowSwitcher, workspaceBar, workspaces
+    case hiddenBar, hints, hotkeys, island, keyRemaps, keyboardModes, launcher, monitorBarOverrides
+    case monitorBorderOverrides, monitorDwindleOverrides, monitorGapOverrides, monitorNiriOverrides
+    case monitorOrientationOverrides, monitors, mouseWarp, niri, overview, quakeTerminal, routing, scratchpads
+    case shellPermissions, statusBar, statusMenu, windowSwitcher, workspaceBar, workspaces
     case appThemingCustom = "appTheming.custom"
     case appThemingGhostty = "appTheming.ghostty"
     case appThemingGhosttyEnabled = "appTheming.ghostty.enabled"
@@ -127,6 +127,9 @@ enum SettingsFieldID: String, CaseIterable {
     case hiddenBarHiddenBundleIDs = "hiddenBar.hiddenBundleIDs"
     case hiddenBarNativeMenuBundleIDs = "hiddenBar.nativeMenuBundleIDs"
     case hiddenBarRehideIntervalSeconds = "hiddenBar.rehideIntervalSeconds"
+    case hintsApps = "hints.apps"
+    case hintsCharacters = "hints.characters"
+    case hintsFontSize = "hints.fontSize"
     case islandEnabled = "island.enabled"
     case keyboardModesPauseTimeoutSeconds = "keyboardModes.pauseTimeoutSeconds"
     case launcherAppFolders = "launcher.appFolders"

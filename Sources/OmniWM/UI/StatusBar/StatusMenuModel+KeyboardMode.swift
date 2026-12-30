@@ -11,7 +11,8 @@ extension StatusMenuModel {
     var keyboardModeNotice: StatusMenuNotice? {
         let (title, button): (String, String)
         switch keyboardModeKind {
-        case .normal: return nil
+        case .normal,
+             .hints: return nil
         case .paused: (title, button) = ("Shortcuts are paused", "Resume")
         case .prefix: (title, button) = ("Waiting for the next key", "Cancel")
         case .window: (title, button) = ("Window Mode is on", "Leave")

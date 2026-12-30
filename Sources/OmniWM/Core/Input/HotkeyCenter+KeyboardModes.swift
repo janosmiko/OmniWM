@@ -2,6 +2,7 @@
 // Copyright (C) 2026 OmniNull — https://github.com/OmniNull/OmniWM
 
 @preconcurrency import AppKit
+import Carbon
 import Foundation
 import OmniWMAutomation
 import OmniWMIPC
@@ -119,6 +120,47 @@ extension HotkeyCenter {
             && isKeyboardModeArmingBlocked?() != true
     }
 
+    func beginHintCapture(decoder: HintKeyDecoder) -> Bool {
+        guard canArmCapture else { return false }
+        hintKeyDecoder = decoder
+        setKeyboardMode(.hints)
+        return true
+    }
+
+    func endHintCapture() {
+        guard keyboardModeInput.state == .hints else { return }
+        setKeyboardMode(.normal)
+    }
+
+    func handleUserInputTapDisable() {
+        let isEnabled = hyperTriggerTap.map { isTapEnabled($0) } == true
+        // Quartz also reports our own disable, and an enabled tap means that this report is old.
+        if isEnabled, keyboardModeInput.state == .hints { return }
+        resetTransientInputState(reconcileTap: isEnabled)
+    }
+
+    func handleHintKeyDown(keyCode: UInt32, rawFlags: UInt64, isRepeat: Bool) -> Bool {
+        let isChord = rawFlags & KeyboardModeInput.commandModifierMask != 0
+        if isRepeat {
+            // Only a Backspace that hint mode captured repeats, not one that was down before.
+            if keyCode == UInt32(kVK_Delete), !isChord, heldTapKeys.suppressed.contains(keyCode) {
+                onHintKey?(.backspace)
+            }
+            return true
+        }
+        if isChord {
+            endHintCapture()
+            return false
+        }
+        heldTapKeys.suppressed.insert(keyCode)
+        onHintKey?(hintKeyDecoder?.key(
+            keyCode: UInt16(truncatingIfNeeded: keyCode),
+            shift: rawFlags & CGEventFlags.maskShift.rawValue != 0,
+            searching: isHintSearching?() == true
+        ))
+        return true
+    }
+
     func routeHotkeyInvocation(_ invocation: HotkeyInvocation) {
         switch invocation.command {
         case let .keyboardMode(command):
@@ -206,8 +248,15 @@ extension HotkeyCenter {
             || keyRemapper.needsTap
     }
 
+    var needsCaptureTap: Bool {
+        !keyboardModeTable.isEmpty || !namedKeyModes.isEmpty || configuration.bindings.contains {
+            guard case .showHints = $0.command else { return false }
+            return !$0.binding.isUnassigned
+        }
+    }
+
     private var keyboardModeCaptureUnavailable: Bool {
-        (!keyboardModeTable.isEmpty || !namedKeyModes.isEmpty) && hyperTriggerTap == nil
+        hyperTriggerTap == nil && needsCaptureTap
     }
 
     static func allowsRegistration(of command: HotkeyCommand, paused: Bool, captureUnavailable: Bool) -> Bool {
@@ -230,8 +279,13 @@ extension HotkeyCenter {
     }
 
     private static func needsModeCapture(_ command: HotkeyCommand) -> Bool {
-        if case .namedKeyMode = command { return true }
-        return command == .keyboardMode(.beginPrefix) || command == .keyboardMode(.toggleWindowMode)
+        switch command {
+        case .namedKeyMode,
+             .showHints,
+             .keyboardMode(.beginPrefix),
+             .keyboardMode(.toggleWindowMode): true
+        default: false
+        }
     }
 
     private func keyboardModeDidChange(from previous: KeyboardModeInput.State, reconcileTap: Bool = true) {
@@ -256,6 +310,7 @@ extension HotkeyCenter {
         case .prefix: "hotkeys.mode prefix"
         case .window: "hotkeys.mode window"
         case .named: "hotkeys.mode named"
+        case .hints: "hotkeys.mode hints"
         }
         DiagnosticsEventRecorder.shared.recordLifecycle(name: event)
         onKeyboardModeChange?(kind)
@@ -293,7 +348,8 @@ extension HotkeyCenter {
         case .normal,
              .prefix(repeatDeadline: nil),
              .window,
-             .named:
+             .named,
+             .hints:
             nil
         }
         guard let delay else { return }
@@ -324,7 +380,8 @@ extension HotkeyCenter {
         case .normal,
              .prefix(repeatDeadline: nil),
              .window,
-             .named:
+             .named,
+             .hints:
             break
         }
     }

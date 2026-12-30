@@ -72,7 +72,7 @@ final class WMController {
             if isLockScreenActive {
                 deferredNativeFullscreenFocus = nil
                 windowSwitcherControllerStorage?.dismiss()
-                hotkeys.cancelArmedKeyboardMode()
+                endKeyboardModeForLockScreen()
                 layoutRefreshController.suspendForLockScreen()
                 resetWorkspaceBarReveal()
             } else {
@@ -214,6 +214,8 @@ final class WMController {
 
     @ObservationIgnored
     private(set) lazy var mouseEventHandler = MouseEventHandler(controller: self)
+    @ObservationIgnored
+    private(set) lazy var hintController = HintController(controller: self)
     @ObservationIgnored
     private(set) lazy var mouseWarpHandler = MouseWarpHandler(controller: self)
     @ObservationIgnored

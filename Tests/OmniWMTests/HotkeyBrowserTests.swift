@@ -14,7 +14,9 @@ final class HotkeyBrowserTests: XCTestCase {
             let route = SettingsRoute(section: .hotkeys, itemID: row.id)
             XCTAssertEqual(HotkeyPane.destination(route, index: index), .command(row.id))
         }
-        for key in [SettingsControlKey.hyperTrigger, .hyperModifiers, .pauseTimeout, .pausePaste, .explainSecure] {
+        for key in [
+            SettingsControlKey.hyperTrigger, .hyperModifiers, .pauseTimeout, .pausePaste, .explainSecure, .hintFontSize
+        ] {
             XCTAssertNotNil(HotkeyPane.destination(key.route(), index: index))
         }
     }

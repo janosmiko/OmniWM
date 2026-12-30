@@ -237,6 +237,8 @@ For an [OmniShell app](/omnishell/guides/apps/), use its folder name under `~/.c
 | `command window-switcher` | `<next\|previous>` | shared | Open the window switcher in the remembered scope, or move its selection if open; releasing the held modifiers focuses the selection |
 | `command window-switcher` | `<next\|previous> <active-workspace\|visible-workspaces\|all-workspaces>` | shared | Open the window switcher in a scope, or move its selection if open; releasing the held modifiers focuses the selection |
 | `command open-menu-anywhere` | — | shared | Open the menu surface |
+| `command show-hints` | — | shared | Show [keyboard hints](/guides/keyboard-shortcuts/#keyboard-hints) for a left click |
+| `command show-right-click-hints` | — | shared | Show keyboard hints for a right click |
 | `command open-settings` | — | shared | Open OmniWM Settings, or bring it forward if it's open |
 | `command toggle-workspace-bar` | — | shared | Toggle workspace bar visibility |
 | `command hidden-bar panel` | — | shared | Toggle the panel containing configured hidden menu-bar items |
@@ -249,6 +251,8 @@ For an [OmniShell app](/omnishell/guides/apps/), use its folder name under `~/.c
 | `command set-inactive-dimming strength` | `<0-1>` | shared | Set how far inactive windows move, from `0` to `1` (`0.05` is 5%), and save the setting |
 
 For example, run `omniwmctl command hidden-bar panel` to show or dismiss the Hidden Bar panel.
+
+The hint commands need OmniWM's input event tap, and they show a notice if neither has a shortcut and no other setting uses the tap.
 
 ### Keyboard Modes
 

@@ -54,6 +54,31 @@ omniwm.keymap.remap("Control+P", "Up Arrow", { apps = { "com.1password.1password
 - Settings cannot record `Escape`, because it cancels the recording. Write that remap in `init.luau` or `settings.luau`.
 - Remaps need the Input Monitoring permission and stop while Secure Input is on.
 
+## Keyboard hints
+
+Keyboard hints click with the keyboard. OmniWM draws a short label on each element that you can click, in all visible windows and in the OmniWM bar, drawers, popouts and island. Type a label to click its element.
+
+Assign **Show Hints** (left click) or **Show Right-Click Hints** in **Settings > Shortcuts**. Both have no shortcut by default.
+
+| Key in hint mode | Result |
+|------------------|--------|
+| Label letters | Click the element with that label |
+| `Backspace` | Remove the last letter |
+| `/` | Start a search |
+| `Tab` | Switch between left and right click |
+| `Return` | End the search text |
+| `Escape` | End the search, or leave hint mode |
+| Chord with `Command`, `Control` or `Option` | Leave hint mode, then run the chord as usual |
+
+During a search, type a part of an element's title. Only the matching elements get labels, and the search ignores case. Press `Return`, then type a label. If only one element matches, `Return` clicks it.
+
+- Hint mode ignores other plain keys. A mouse click, a scroll or an app switch that OmniWM did not start ends it.
+- The first time in a Chromium or Electron app, some labels can appear a moment later.
+- `omniwmctl command show-hints` needs a hint shortcut or another feature that reads the keyboard. Otherwise OmniWM shows a message.
+- Hints need the Input Monitoring permission. They do not start while shortcuts are paused, Secure Input is on or the screen is locked.
+
+Change the label letters, the text size and the clickable roles per app in **Settings > Shortcuts > Keyboard hints**, or in [`settings.luau`](/config/settings-reference/#hints).
+
 ## When a shortcut does not fire
 
 Confirm the binding and any registration warning in **Settings > Shortcuts**, then check **Settings > Troubleshooting** for related diagnostics. If skhd, Raycast, or another shortcut utility is still running with the same binding, stop it or reassign the conflicting shortcut before editing `settings.luau`.
@@ -112,6 +137,7 @@ Turn off **Settings > Workspaces > After the last one comes the first** ([`works
 | Focus Window 1-9 in Column | `Unassigned` | `Niri` |
 | Toggle Command Palette | `Control + Option + Space` | `Shared` |
 | Open Menu Anywhere | `Control + Option + M` | `Shared` |
+| Show Hints / Show Right-Click Hints | `Unassigned` | `Shared` |
 | Open Settings | `Unassigned` | `Shared` |
 | Set Mark on Focused Window | `Unassigned` | `Shared` |
 | Remove Mark from Focused Window | `Unassigned` | `Shared` |

@@ -89,6 +89,8 @@ scratchpad-assign
 scratchpad-toggle
 open-menu-anywhere
 open-settings
+show-hints
+show-right-click-hints
 toggle-workspace-bar
 hidden-bar-panel
 toggle-quake-terminal

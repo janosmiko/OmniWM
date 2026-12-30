@@ -145,6 +145,8 @@ extension IPCAutomationManifest {
         .scratchpad(.toggle): "Show or hide a scratchpad's windows.",
         .openMenuAnywhere: "Open the menu surface anywhere.",
         .openSettings: "Open OmniWM Settings, or bring it forward if it's open.",
+        .showHints: "Show keyboard hints for a left click.",
+        .showRightClickHints: "Show keyboard hints for a right click.",
         .presentation(.workspaceBar): "Toggle runtime workspace bar visibility.",
         .presentation(.hiddenBar): "Toggle the hidden-bar items panel.",
         .presentation(.quakeTerminal): "Toggle the configured Quake terminal.",

@@ -5,6 +5,11 @@ extension HotkeyCenter {
     func dispatchCommandKeyDown(
         keyCode: UInt32, rawFlags: @autoclosure () -> UInt64, isRepeat: @autoclosure () -> Bool = false
     ) -> Bool {
+        if case .hints = keyboardModeInput.state,
+           handleHintKeyDown(keyCode: keyCode, rawFlags: rawFlags(), isRepeat: isRepeat())
+        {
+            return true
+        }
         switch heldTapKeys.keyDown(keyCode, isRepeat: isRepeat) {
         case .suppress:
             return true

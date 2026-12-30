@@ -62,6 +62,7 @@ enum HotkeyCommand: Equatable, Hashable {
 
     case openMenuAnywhere
     case openSettings
+    case showHints(HintClick)
     case openCommunity
     case openWelcome
     case toggleDisplayArranging

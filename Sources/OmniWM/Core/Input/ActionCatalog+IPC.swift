@@ -41,6 +41,8 @@ extension ActionCatalog {
         case let .windowState(command): .windowState(command)
         case .openMenuAnywhere: .openMenuAnywhere
         case .openSettings: .openSettings
+        case .showHints(.left): .showHints
+        case .showHints(.right): .showRightClickHints
         case let .focusNavigation(action): action.ipcCommandName()
         case let .windowMovement(action): action.ipcCommandName()
         case let .column(action): action.ipcCommandName()

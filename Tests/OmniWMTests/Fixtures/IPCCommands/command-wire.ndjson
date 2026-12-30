@@ -89,6 +89,8 @@
 {"wire":"eyJpZCI6ImNvbW1hbmQgc2NyYXRjaHBhZCB0b2dnbGUgPG51bWJlcj4iLCJraW5kIjoiY29tbWFuZCIsInBheWxvYWQiOnsiYXJndW1lbnRzIjp7InNjcmF0Y2hwYWRJbmRleCI6MX0sIm5hbWUiOiJzY3JhdGNocGFkLXRvZ2dsZSJ9LCJ2ZXJzaW9uIjoyN30K","words":["scratchpad","toggle","1"]}
 {"wire":"eyJpZCI6ImNvbW1hbmQgb3Blbi1tZW51LWFueXdoZXJlIiwia2luZCI6ImNvbW1hbmQiLCJwYXlsb2FkIjp7Im5hbWUiOiJvcGVuLW1lbnUtYW55d2hlcmUifSwidmVyc2lvbiI6Mjd9Cg==","words":["open-menu-anywhere"]}
 {"wire":"eyJpZCI6ImNvbW1hbmQgb3Blbi1zZXR0aW5ncyIsImtpbmQiOiJjb21tYW5kIiwicGF5bG9hZCI6eyJuYW1lIjoib3Blbi1zZXR0aW5ncyJ9LCJ2ZXJzaW9uIjoyN30K","words":["open-settings"]}
+{"wire":"eyJpZCI6ImNvbW1hbmQgc2hvdy1oaW50cyIsImtpbmQiOiJjb21tYW5kIiwicGF5bG9hZCI6eyJuYW1lIjoic2hvdy1oaW50cyJ9LCJ2ZXJzaW9uIjoyN30K","words":["show-hints"]}
+{"wire":"eyJpZCI6ImNvbW1hbmQgc2hvdy1yaWdodC1jbGljay1oaW50cyIsImtpbmQiOiJjb21tYW5kIiwicGF5bG9hZCI6eyJuYW1lIjoic2hvdy1yaWdodC1jbGljay1oaW50cyJ9LCJ2ZXJzaW9uIjoyN30K","words":["show-right-click-hints"]}
 {"wire":"eyJpZCI6ImNvbW1hbmQgdG9nZ2xlLXdvcmtzcGFjZS1iYXIiLCJraW5kIjoiY29tbWFuZCIsInBheWxvYWQiOnsibmFtZSI6InRvZ2dsZS13b3Jrc3BhY2UtYmFyIn0sInZlcnNpb24iOjI3fQo=","words":["toggle-workspace-bar"]}
 {"wire":"eyJpZCI6ImNvbW1hbmQgaGlkZGVuLWJhciBwYW5lbCIsImtpbmQiOiJjb21tYW5kIiwicGF5bG9hZCI6eyJuYW1lIjoiaGlkZGVuLWJhci1wYW5lbCJ9LCJ2ZXJzaW9uIjoyN30K","words":["hidden-bar","panel"]}
 {"wire":"eyJpZCI6ImNvbW1hbmQgdG9nZ2xlLXF1YWtlLXRlcm1pbmFsIiwia2luZCI6ImNvbW1hbmQiLCJwYXlsb2FkIjp7Im5hbWUiOiJ0b2dnbGUtcXVha2UtdGVybWluYWwifSwidmVyc2lvbiI6Mjd9Cg==","words":["toggle-quake-terminal"]}

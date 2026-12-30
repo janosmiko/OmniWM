@@ -50,6 +50,10 @@ extension SettingsControlKey {
             words: ["passwords"],
             section: .hotkeys,
             tint: .orange
+        ),
+        .hintFontSize: Info(
+            title: "Label size", short: "Hint label size", icon: "textformat.size", undo: "Label Size",
+            anchors: ["Keyboard Hints"], section: .hotkeys, tint: .blue
         )
     ]
 }
@@ -101,6 +105,11 @@ extension SettingsControlContext {
                 .reduce([UInt32(0)]) { masks, flag in masks + masks.map { $0 | flag } }
                 .compactMap(HyperKeyModifiers.init(carbonMask:))
             return .choices(hyperModifiers, choices) { $0.symbolsString }
+        case .hintFontSize:
+            return .number(
+                everywhere(settings.hints, \.fontSize, field: .init(.hintsFontSize)),
+                SettingsNumberRange(range: SettingsExport.Hints.fontSizes, unit: "pt"), isActive: true
+            )
         default: return .nothing
         }
     }
@@ -169,6 +178,7 @@ struct HotkeyOptions: View {
         case .modes: modes
         case .secure: secure
         case .remaps: KeyRemapCard(context: context)
+        case .hints: HintSettingsCard(context: context, open: open)
         case .reset: reset
         default: EmptyView()
         }
@@ -193,6 +203,8 @@ struct HotkeyOptions: View {
             button(.secure, "Password entry", "Secure Input")
             Divider()
             button(.remaps, "Key remaps", settings.keyRemaps.isEmpty ? "None" : settings.keyRemaps.count.formatted())
+            Divider()
+            button(.hints, "Keyboard hints", "Click with letters")
         }
         .padding(16)
         .settingsPanel(tint: .mint)

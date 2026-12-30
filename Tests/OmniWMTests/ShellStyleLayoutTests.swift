@@ -4521,7 +4521,8 @@ final class ShellStyleLayoutTests: XCTestCase {
                         let modeLabel: String
                         let modeHelp: String
                         switch state.mode {
-                        case .normal:
+                        case .normal,
+                             .hints:
                             XCTAssertFalse(symbols.contains("keyboard") || symbols.contains("pause.fill"), context)
                             continue
                         case .paused:

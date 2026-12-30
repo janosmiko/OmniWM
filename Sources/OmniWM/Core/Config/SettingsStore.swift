@@ -60,6 +60,7 @@ final class SettingsStore {
 
     let overview = OverviewSettings()
     let windowSwitcher = WindowSwitcherSettings()
+    let hints = HintSettings()
     let keyboardModes = KeyboardModeSettings()
     let commandPalette = CommandPaletteSettings()
     let appTheming = AppThemingSettings()
@@ -466,6 +467,7 @@ extension SettingsStore {
 
         overview.apply(export.overview, baseline: SettingsStore.defaultExport.overview)
         windowSwitcher.apply(export.windowSwitcher)
+        hints.apply(export.hints)
         keyboardModes.apply(export.keyboardModes)
 
         hyperKeyModifiersStorage = export.hyperKeyModifiers

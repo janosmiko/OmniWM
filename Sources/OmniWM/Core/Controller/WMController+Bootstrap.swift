@@ -26,10 +26,15 @@ extension WMController {
         }
         hotkeys.onCommand = { [weak self] invocation in
             guard let self else { return }
-            if !eventIntake.enqueue(.hotkeyInvocation(invocation)) {
+            // A key can follow the shortcut before the queue runs, and the app must not get it.
+            if case .showHints = invocation.command {
+                _ = CommandHandler.handleHotkeyInvocation(invocation, controller: self)
+            } else if !eventIntake.enqueue(.hotkeyInvocation(invocation)) {
                 _ = CommandHandler.handleHotkeyInvocation(invocation, controller: self)
             }
         }
+        hotkeys.onHintKey = { [weak self] in self?.hintController.handle($0) }
+        hotkeys.isHintSearching = { [weak self] in self?.hintController.session?.searchText != nil }
         hotkeys.onKeyboardModeChange = { [weak self] kind in
             self?.keyboardModeDidChange(kind)
         }

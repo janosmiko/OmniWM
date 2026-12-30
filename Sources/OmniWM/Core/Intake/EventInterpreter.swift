@@ -34,7 +34,7 @@ final class EventInterpreter: EventIntakeSink {
              .secureInputStateMayHaveChanged,
              .systemSleep,
              .systemWake:
-            handleLifecycleIntakeEvent(stamped.event, controller: controller)
+            handleLifecycleIntakeEvent(stamped.event, sequence: stamped.seq, controller: controller)
 
         case let .application(event):
             handleApplicationIntakeEvent(event, sequence: stamped.seq, controller: controller)
@@ -129,12 +129,14 @@ final class EventInterpreter: EventIntakeSink {
         }
     }
 
-    private func handleLifecycleIntakeEvent(_ event: IntakeEvent, controller: WMController) {
+    private func handleLifecycleIntakeEvent(_ event: IntakeEvent, sequence: UInt64, controller: WMController) {
         switch event {
         case .activeSpaceChanged:
+            controller.hintController.end(at: sequence)
             controller.serviceLifecycleManager.handleActiveSpaceDidChange()
 
         case let .display(event):
+            controller.hintController.end(at: sequence)
             controller.serviceLifecycleManager.monitorConfiguration.handle(event)
 
         case let .nativeFullscreenTransitionExpired(originalToken, generation):
@@ -178,6 +180,7 @@ final class EventInterpreter: EventIntakeSink {
 
     private func handleSecureInputNotification(session: UInt32, controller: WMController) {
         guard controller.secureInputMonitor.recordNotification(session: session) else { return }
+        controller.hintController.end()
         controller.hotkeys.resetTransientInputState()
         controller.secureInputMonitor.refresh()
     }
@@ -214,6 +217,7 @@ final class EventInterpreter: EventIntakeSink {
     ) {
         switch event {
         case let .activated(pid):
+            if !controller.intentLedger.didRequestActivation(of: pid) { controller.hintController.end(at: sequence) }
             controller.hotkeys.setFrontmostApp(controller.appInfoCache.bundleId(for: pid))
             controller.scheduleAppFullscreenRefresh()
             AppAXContextRegistry.contexts[pid]?.restoreEnhancedUIIfIdle()

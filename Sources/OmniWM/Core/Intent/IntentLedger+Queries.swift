@@ -57,6 +57,17 @@ extension IntentLedger {
         return .external
     }
 
+    // An AX event can confirm a request before the activation arrives, and a second request supersedes the first.
+    func didRequestActivation(of pid: pid_t) -> Bool {
+        let now = clock()
+        return lastIntent { entry in
+            guard entry.kind.focusTargetToken?.pid == pid, entry.origin != .focusFollowsMouse else { return false }
+            if entry.phase == .pending { return true }
+            guard let retiredAt = entry.retiredAt else { return false }
+            return retiredAt.duration(to: now) <= Self.lateEchoWindow
+        } != nil
+    }
+
     func activeManagedRequest(for pid: pid_t) -> ManagedFocusRequest? {
         guard let request = activeManagedRequest, request.token.pid == pid else { return nil }
         return request

@@ -24,6 +24,8 @@ extension HotkeyCommand {
         case let .windowState(command): self = .windowState(command)
         case .openMenuAnywhere: self = .openMenuAnywhere
         case .openSettings: self = .openSettings
+        case .showHints: self = .showHints(.left)
+        case .showRightClickHints: self = .showHints(.right)
         case let .shellAppOpen(appID): self = .shellAppOpen(appID)
         case let .shellAppNewWindow(appID): self = .shellAppNewWindow(appID)
         case let .workspace(action): self.init(workspace: action)

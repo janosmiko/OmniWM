@@ -844,6 +844,43 @@ return {
 }
 ```
 
+## hints
+
+[Keyboard hints](/guides/keyboard-shortcuts/#keyboard-hints), editable in **Settings > Shortcuts > Keyboard hints**.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `characters` | string | `"asdfghjkl"` | Label letters, 6 to 26 different letters from `a` to `z`. An invalid value gives the default. |
+| `fontSize` | float | `12` | Label text size, clamped to `8`–`24`. |
+| `apps` | array of tables | `{}` | Role changes for single apps. |
+
+Each `apps` entry has these keys:
+
+| Key | Type | Description |
+| --- | --- | --- |
+| `id` *(optional)* | string (UUID) | Stable rule identity; generated if omitted. |
+| `bundleId` | string | Bundle ID of the app. |
+| `addRoles` *(optional)* | string array | Accessibility roles or subroles that also get labels. |
+| `removeRoles` *(optional)* | string array | Roles or subroles that get no labels. Wins over `addRoles`. |
+
+The default roles are `AXButton`, `AXMenuButton`, `AXPopUpButton`, `AXComboBox`, `AXCheckBox`, `AXRadioButton`, `AXDisclosureTriangle`, `AXLink`, `AXTextField`, `AXTextArea`, `AXSlider`, `AXMenuItem`, `AXCell`, `AXGenericElement`, `AXSwitch` and `AXTabButton`.
+
+```lua
+return {
+    hints = {
+        apps = {
+            {
+                addRoles = { "AXGroup" },
+                bundleId = "com.apple.finder",
+                removeRoles = { "AXCell" },
+            },
+        },
+        characters = "asdfghjkl",
+        fontSize = 12,
+    },
+}
+```
+
 ## shellPermissions
 
 **Settings > Permissions** writes these decisions to the app’s `settings.luau`. They are separate from widget `settings.luau` declarations and `shell.luau` layout/options. External edits are live-reloaded. The section is optional: missing widget/program lists are empty, and missing service switches default to on.

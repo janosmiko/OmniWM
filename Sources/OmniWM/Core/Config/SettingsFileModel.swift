@@ -15,6 +15,7 @@ struct SettingsFileModel: Codable, Equatable {
     var borders: SettingsExport.Borders
     var overview: SettingsExport.Overview
     var windowSwitcher: SettingsExport.WindowSwitcher
+    var hints: SettingsExport.Hints
     var keyboardModes: SettingsExport.KeyboardModes
     var workspaceBar: SettingsExport.WorkspaceBar
     var island: SettingsExport.Island
@@ -173,6 +174,7 @@ extension SettingsFileModel {
         borders = try container.decode(SettingsExport.Borders.self, forKey: .borders)
         overview = try container.decode(SettingsExport.Overview.self, forKey: .overview)
         windowSwitcher = try Self.decodeOptionalTable(.windowSwitcher, from: container) ?? .init()
+        hints = try Self.decodeOptionalTable(.hints, from: container) ?? .init()
         keyboardModes = try Self.decodeOptionalTable(.keyboardModes, from: container) ?? .init()
         workspaceBar = try container.decode(SettingsExport.WorkspaceBar.self, forKey: .workspaceBar)
         island = try container.decodeIfPresent(SettingsExport.Island.self, forKey: .island) ?? .defaults()
@@ -228,6 +230,7 @@ extension SettingsFileModel {
         borders = export.borders
         overview = export.overview
         windowSwitcher = export.windowSwitcher
+        hints = export.hints
         keyboardModes = export.keyboardModes
         workspaceBar = export.workspaceBar
         island = export.island
@@ -272,6 +275,7 @@ extension SettingsFileModel {
             borders: borders,
             overview: overviewForExport(),
             windowSwitcher: windowSwitcher,
+            hints: hints,
             keyboardModes: keyboardModes,
             hotkeyBindings: hotkeys,
             systemHyperTrigger: general.systemHyperTrigger,

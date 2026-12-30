@@ -11,6 +11,7 @@ enum KeyboardModeKind: String, Equatable, Sendable {
     case prefix
     case window
     case named
+    case hints
 }
 
 enum KeyboardModeKeyFailure: Equatable {
@@ -103,6 +104,7 @@ struct KeyboardModeInput: Equatable {
         case prefix(repeatDeadline: TimeInterval?)
         case window
         case named(Int)
+        case hints
     }
 
     struct Decision: Equatable {
@@ -113,7 +115,7 @@ struct KeyboardModeInput: Equatable {
     }
 
     static let repeatWindow: TimeInterval = 0.5
-    private static let commandModifierMask = CGEventFlags.maskCommand.rawValue
+    static let commandModifierMask = CGEventFlags.maskCommand.rawValue
         | CGEventFlags.maskControl.rawValue
         | CGEventFlags.maskAlternate.rawValue
 
@@ -134,6 +136,7 @@ struct KeyboardModeInput: Equatable {
         case .prefix: .prefix
         case .window: .window
         case .named: .named
+        case .hints: .hints
         }
     }
 
@@ -141,7 +144,8 @@ struct KeyboardModeInput: Equatable {
         switch state {
         case .prefix,
              .window,
-             .named:
+             .named,
+             .hints:
             true
         case .normal,
              .paused:
@@ -222,7 +226,8 @@ struct KeyboardModeInput: Equatable {
             break
         case .normal,
              .paused,
-             .named:
+             .named,
+             .hints:
             return Decision()
         }
         guard let entry, table.entries[entry].onRelease else { return Decision(consumed: true, command: command) }

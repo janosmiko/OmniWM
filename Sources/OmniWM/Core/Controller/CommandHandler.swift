@@ -130,6 +130,7 @@ final class CommandHandler {
         case let .scratchpad(action): return handler.perform(action, controller: controller)
         case .openMenuAnywhere: controller.openMenuAnywhere()
         case .openSettings: controller.openSettings()
+        case let .showHints(click): controller.hintController.start(click: click)
         case .openCommunity: controller.openCommunityWindow()
         case .openWelcome: handler.openWelcome?()
         case .toggleDisplayArranging: controller.settings.monitors.arrangesAutomatically.toggle()

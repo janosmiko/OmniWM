@@ -15,17 +15,21 @@ struct SyntheticPointer {
     @MainActor
     func click(at point: CGPoint, tag: Int64, dispatched: MenuBarItemDispatch?, post: () -> Void) async -> Bool {
         let previous = location()
+        let (delivery, moves) = await press(at: point, tag: tag, dispatched: dispatched, post: post)
+        if delivery != .unconfirmed { restore(previous, from: point, since: moves) }
+        return delivery == .confirmed
+    }
+
+    @MainActor
+    private func press(
+        at point: CGPoint, tag: Int64, dispatched: MenuBarItemDispatch?, post: () -> Void
+    ) async -> (Delivery, moves: [UInt32]) {
         warp(point)
         let moves = motion()
         await settle()
-        guard !Task.isCancelled, isUntouched(at: point, since: moves) else {
-            restore(previous, from: point, since: moves)
-            return false
-        }
+        guard !Task.isCancelled, isUntouched(at: point, since: moves) else { return (.aborted, moves) }
         dispatched?.send()
-        guard await deliver(tag, post) else { return false }
-        restore(previous, from: point, since: moves)
-        return true
+        return await (deliver(tag, post) ? .confirmed : .unconfirmed, moves)
     }
 
     @MainActor
@@ -41,10 +45,44 @@ struct SyntheticPointer {
     }
 }
 
-@MainActor
-final class HiddenBarClickForwarder {
+extension SyntheticPointer {
+    enum Delivery: Equatable {
+        case aborted, confirmed, unconfirmed
+    }
+
     private static let warpSettleDelay: Duration = .milliseconds(10)
     private static let deliveryBound: Duration = .milliseconds(50)
+
+    @MainActor
+    func clickKeepingPointer(at point: CGPoint, tag: Int64, post: () -> Void) async -> Delivery {
+        await press(at: point, tag: tag, dispatched: nil, post: post).0
+    }
+
+    // `onWarp` gets AppKit coordinates.
+    @MainActor
+    static func live(onWarp: @escaping @MainActor (CGPoint) -> Void) -> SyntheticPointer {
+        SyntheticPointer(
+            location: { CGEvent(source: nil)?.location },
+            motion: { HiddenBarClickForwarder.pointerMotionCounts() },
+            buttonsUp: { NSEvent.pressedMouseButtons == 0 },
+            warp: { point in
+                HostEffects.warpCursor(to: point)
+                onWarp(ScreenCoordinateSpace.toAppKit(point: point))
+            },
+            settle: { try? await Task.sleep(for: warpSettleDelay) },
+            deliver: { tag, post in
+                let delivered = await SyntheticClickAcknowledgement.deliver(
+                    tag, until: { try? await Task.sleep(for: deliveryBound) }, post: post
+                )
+                if !delivered { FallbackFiringRecorder.shared.note(.input, "syntheticClickUnacknowledged") }
+                return delivered
+            }
+        )
+    }
+}
+
+@MainActor
+final class HiddenBarClickForwarder {
     nonisolated static let menuOpenCheckDelay: Duration = .milliseconds(1500)
 
     var onCursorWarp: ((CGPoint) -> Void)?
@@ -189,23 +227,7 @@ final class HiddenBarClickForwarder {
         }
     }
 
-    private lazy var pointer = SyntheticPointer(
-        location: { CGEvent(source: nil)?.location },
-        motion: { HiddenBarClickForwarder.pointerMotionCounts() },
-        buttonsUp: { NSEvent.pressedMouseButtons == 0 },
-        warp: { [weak self] point in
-            HostEffects.warpCursor(to: point)
-            self?.onCursorWarp?(ScreenCoordinateSpace.toAppKit(point: point))
-        },
-        settle: { try? await Task.sleep(for: HiddenBarClickForwarder.warpSettleDelay) },
-        deliver: { tag, post in
-            let delivered = await SyntheticClickAcknowledgement.deliver(
-                tag, until: { try? await Task.sleep(for: HiddenBarClickForwarder.deliveryBound) }, post: post
-            )
-            if !delivered { FallbackFiringRecorder.shared.note(.input, "syntheticClickUnacknowledged") }
-            return delivered
-        }
-    )
+    private lazy var pointer = SyntheticPointer.live { [weak self] in self?.onCursorWarp?($0) }
 
     private func postRightClick(to target: ResolvedMenuBarItem, dispatched: MenuBarItemDispatch?) async -> Bool {
         let point = target.bounds.center

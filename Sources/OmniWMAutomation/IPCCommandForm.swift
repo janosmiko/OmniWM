@@ -137,6 +137,8 @@ package struct IPCCommandForm: Sendable {
         .init(.scratchpad(.toggle), words: ["scratchpad", "toggle"], arguments: [.scratchpadIndex]),
         .init(.openMenuAnywhere),
         .init(.openSettings),
+        .init(.showHints),
+        .init(.showRightClickHints),
         .init(.presentation(.workspaceBar)),
         .init(.presentation(.hiddenBar), words: ["hidden-bar", "panel"]),
         .init(.presentation(.quakeTerminal)),

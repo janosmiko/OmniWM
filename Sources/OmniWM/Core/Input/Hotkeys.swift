@@ -13,6 +13,9 @@ final class HotkeyCenter {
     var onWindowSwitcherAction: ((WindowSwitcherAction, UInt64) -> Void)?
     var onKeyboardModeChange: ((KeyboardModeKind) -> Void)?
     var isKeyboardModeArmingBlocked: (() -> Bool)?
+    var onHintKey: ((HintSession.Key?) -> Void)?
+    var isHintSearching: (() -> Bool)?
+    var hintKeyDecoder: HintKeyDecoder?
     var windowSwitcherEnabled = false
     var windowSwitcherInput = WindowSwitcherInput()
     var keyboardModeInput = KeyboardModeInput()
@@ -164,8 +167,7 @@ final class HotkeyCenter {
         hyperTrigger = HyperTriggerStateMachine(trigger: .none, capsLockRemapped: false)
 
         let hyperEnabled = configuration.systemHyperTrigger.isEnabled
-        guard needsSidedTap || keyboardTapRequiredOutsideModes || !keyboardModeTable.isEmpty || !namedKeyModes.isEmpty
-            || heldTapKeys.hasSuppressedKeys
+        guard needsSidedTap || keyboardTapRequiredOutsideModes || needsCaptureTap || heldTapKeys.hasSuppressedKeys
         else {
             releaseKeyboardModeCapture()
             return true
@@ -360,7 +362,7 @@ extension HotkeyCenter {
             return Unmanaged.passUnretained(event)
         case .tapDisabledByUserInput:
             InputTapHealth.recordTapDisabled(mouse: false, byTimeout: false)
-            resetTransientInputState(reconcileTap: hyperTriggerTap.map { isTapEnabled($0) } == true)
+            handleUserInputTapDisable()
             return Unmanaged.passUnretained(event)
         case _ where !isRunning:
             return Unmanaged.passUnretained(event)

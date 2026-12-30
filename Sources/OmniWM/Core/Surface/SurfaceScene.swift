@@ -16,6 +16,7 @@ enum SurfaceKind: String, CaseIterable, Hashable, Sendable {
     case tabRail
     case columnModeToast
     case keyboardModeIndicator
+    case hintOverlay
     case dragGhost
     case utility
     case quake

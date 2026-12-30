@@ -31,9 +31,10 @@ extension HotkeyCenter {
         holding flags: CGEventFlags,
         createTap: WindowSwitcherTapFactory = CGEvent.tapCreate
     ) -> UInt64? {
-        guard !commandHotkeysSuspended, keyboardModeInput.kind == .normal,
+        guard !commandHotkeysSuspended, modeAllowsWindowSwitcher,
               setupExternalWindowSwitcherTapIfNeeded(createTap: createTap)
         else { return nil }
+        endHintCapture()
         windowSwitcherInput.beginExternalSession(holding: flags)
         return windowSwitcherInput.generation
     }
@@ -55,11 +56,18 @@ extension HotkeyCenter {
             flags: flags,
             isRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0,
             canBegin: isRunning && windowSwitcherEnabled && !commandHotkeysSuspended
-                && keyboardModeInput.kind == .normal && !hasRegisteredReverseSwitcherBinding(flags),
+                && modeAllowsWindowSwitcher && !hasRegisteredReverseSwitcherBinding(flags),
             source: source
         )
-        if let action = decision.action { onWindowSwitcherAction?(action, windowSwitcherInput.generation) }
+        if let action = decision.action {
+            endHintCapture()
+            onWindowSwitcherAction?(action, windowSwitcherInput.generation)
+        }
         return decision.consumed
+    }
+
+    private var modeAllowsWindowSwitcher: Bool {
+        keyboardModeInput.kind == .normal || keyboardModeInput.kind == .hints
     }
 
     private func hasRegisteredReverseSwitcherBinding(_ flags: CGEventFlags) -> Bool {

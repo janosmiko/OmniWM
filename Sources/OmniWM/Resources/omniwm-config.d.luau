@@ -229,6 +229,16 @@ export type OmniWMSettings = {
         nativeMenuBundleIDs: { string }?,
         rehideIntervalSeconds: number?,
     }?,
+    hints: {
+        apps: { {
+            addRoles: { string }?,
+            bundleId: string,
+            id: string?,
+            removeRoles: { string }?,
+        } }?,
+        characters: string?,
+        fontSize: number?,
+    }?,
     hotkeys: { {
         binding: (string | {
             keyCode: number,
@@ -937,6 +947,8 @@ export type ConfigCommands = {
     read setWindowPrimarySpan: (size_change: string) -> ConfigAction,
     read setWindowSecondarySpan: (size_change: string) -> ConfigAction,
     read setWorkspaceLayout: (layout: "default" | "niri" | "dwindle") -> ConfigAction,
+    read showHints: () -> ConfigAction,
+    read showRightClickHints: () -> ConfigAction,
     read swapSplit: () -> ConfigAction,
     read swapWorkspaceWithMonitor: (direction: "left" | "right" | "up" | "down") -> ConfigAction,
     read switchWorkspace: ((word2: "anywhere", workspace_number: string | number) -> ConfigAction)

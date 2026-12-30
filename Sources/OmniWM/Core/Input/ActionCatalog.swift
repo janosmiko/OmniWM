@@ -240,6 +240,7 @@ enum ActionCatalog {
              .windowState,
              .openMenuAnywhere,
              .openSettings,
+             .showHints,
              .openCommunity,
              .openWelcome,
              .toggleDisplayArranging,
@@ -298,6 +299,8 @@ enum ActionCatalog {
         case .openWelcome: openWelcomeTitle
         case .toggleDisplayArranging: toggleDisplayArrangingTitle
         case .openSettings: openSettingsTitle
+        case .showHints(.left): "Show Hints"
+        case .showHints(.right): "Show Right-Click Hints"
         case .openCommunity: openCommunityTitle
         case let .windowMark(action): action.actionDisplayName()
         case .renameWorkspace: renameWorkspaceTitle

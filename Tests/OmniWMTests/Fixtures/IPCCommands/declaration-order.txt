@@ -112,5 +112,7 @@ scratchpad-assign
 scratchpad-toggle
 open-menu-anywhere
 open-settings
+show-hints
+show-right-click-hints
 app-open
 app-new-window

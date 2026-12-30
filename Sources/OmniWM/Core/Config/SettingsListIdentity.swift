@@ -30,6 +30,7 @@ enum SettingsListIdentity {
         case ["launcher", "entries"]: namespace = 2
         case ["appTheming", "custom"]: namespace = 3
         case ["keyRemaps"]: namespace = 4
+        case ["hints", "apps"]: namespace = 5
         default: return rows
         }
         guard rows.contains(where: { $0["id"] == nil }) else { return rows }

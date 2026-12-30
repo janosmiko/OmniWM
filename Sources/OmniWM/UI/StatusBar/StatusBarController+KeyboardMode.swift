@@ -6,7 +6,8 @@ import AppKit
 extension StatusBarController {
     nonisolated static func keyboardModeTitle(_ kind: KeyboardModeKind, name: String? = nil) -> String? {
         switch kind {
-        case .normal: nil
+        case .normal,
+             .hints: nil
         case .paused: "Paused"
         case .prefix: "Prefix"
         case .window: "Window Mode"
@@ -24,7 +25,8 @@ extension StatusBarController {
         case .window: "interface.window"
         case .normal,
              .prefix,
-             .named: "keyboard"
+             .named,
+             .hints: "keyboard"
         }
         let image = NSImage(systemSymbolName: symbol, accessibilityDescription: keyboardModeTitle(kind, name: name))?
             .withSymbolConfiguration(NSImage.SymbolConfiguration(paletteColors: [keyboardModeColor(kind)]))
@@ -34,7 +36,8 @@ extension StatusBarController {
 
     static func keyboardModeToolTip(_ kind: KeyboardModeKind, name: String? = nil) -> String? {
         switch kind {
-        case .normal: nil
+        case .normal,
+             .hints: nil
         case .paused: "OmniWM shortcuts are paused."
         case .prefix: "Prefix: the next key runs an OmniWM command. Escape cancels."
         case .window: "Window mode: keys run OmniWM commands until you press Escape."

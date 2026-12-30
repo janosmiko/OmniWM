@@ -37,6 +37,8 @@ extension ActionCatalog {
             IPCWindowStateCommand.close.actionSpec(),
             openMenuAnywhereActionSpec,
             openSettingsActionSpec,
+            showHintsActionSpec(id: "showHints", click: .left),
+            showHintsActionSpec(id: "showRightClickHints", click: .right),
             openCommunityActionSpec,
             openWelcomeActionSpec,
             toggleDisplayArrangingActionSpec,
@@ -153,6 +155,13 @@ extension ActionCatalog {
             category: .focus,
             binding: .unassigned,
             keywords: ["settings", "preferences", "options"]
+        )
+    }
+
+    private static func showHintsActionSpec(id: String, click: HintClick) -> ActionSpec {
+        action(
+            id: id, command: .showHints(click), category: .focus, binding: .unassigned,
+            keywords: ["hints", "labels", "click", "keyboard", "mouse"]
         )
     }
 
