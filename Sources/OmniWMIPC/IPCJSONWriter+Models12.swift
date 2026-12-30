@@ -5,6 +5,47 @@ import Foundation
 import OmniWMAutomation
 
 extension IPCJSONWriter {
+    mutating func value(_ value: borrowing IPCRuleApplyTarget) throws {
+        switch value {
+        case .focused:
+            begin(123)
+            var first = true
+            self.key("kind", &first)
+            try self.value("focused")
+            end(125)
+        case let .window(id):
+            begin(123)
+            var first = true
+            self.key("kind", &first)
+            try self.value("window")
+            self.key("windowId", &first)
+            try self.value(id)
+            end(125)
+        case let .pid(pid):
+            begin(123)
+            var first = true
+            self.key("kind", &first)
+            try self.value("pid")
+            self.key("pid", &first)
+            try self.value(pid)
+            end(125)
+        }
+    }
+
+    mutating func ruleRequestAdd(_ rule: borrowing IPCRuleDefinition) throws {
+        begin(123)
+        var first = true
+        self.key("arguments", &first)
+        begin(123)
+        var firstNested = true
+        self.key("rule", &firstNested)
+        try self.value(rule)
+        end(125)
+        self.key("name", &first)
+        try self.value("add")
+        end(125)
+    }
+
     mutating func ruleRequestReplace(_ id: borrowing String, _ rule: borrowing IPCRuleDefinition) throws {
         begin(123)
         var first = true
@@ -181,85 +222,6 @@ extension IPCJSONWriter {
             self.key("workspaceTarget", &first)
             try self.value(fieldValue)
         }
-        end(125)
-    }
-
-    mutating func value(_ value: borrowing IPCWindowMarkRequest) throws {
-        switch value {
-        case let .set(mark):
-            begin(123)
-            var first = true
-            self.key("mark", &first)
-            try self.value(mark)
-            self.key("name", &first)
-            try self.value("set")
-            end(125)
-        case .list:
-            begin(123)
-            var first = true
-            self.key("name", &first)
-            try self.value("list")
-            end(125)
-        case let .focus(mark):
-            begin(123)
-            var first = true
-            self.key("mark", &first)
-            try self.value(mark)
-            self.key("name", &first)
-            try self.value("focus")
-            end(125)
-        case let .summon(mark):
-            begin(123)
-            var first = true
-            self.key("mark", &first)
-            try self.value(mark)
-            self.key("name", &first)
-            try self.value("summon")
-            end(125)
-        case let .remove(mark):
-            begin(123)
-            var first = true
-            self.key("mark", &first)
-            try self.value(mark)
-            self.key("name", &first)
-            try self.value("remove")
-            end(125)
-        }
-    }
-
-    mutating func value(_ value: borrowing IPCWindowGatherReach) throws {
-        try self.value(value.rawValue)
-    }
-
-    mutating func value(_ value: borrowing IPCWindowGatherRequest) throws {
-        begin(123)
-        var first = true
-        self.key("from", &first)
-        try self.value(value.from)
-        self.key("windowIds", &first)
-        try self.value(value.windowIds)
-        end(125)
-    }
-
-    mutating func value(_ value: borrowing IPCDwindleRequest) throws {
-        begin(123)
-        var first = true
-        self.key("name", &first)
-        try self.value(value.name)
-        self.key("tree", &first)
-        try self.value(value.tree)
-        end(125)
-    }
-
-    mutating func shellRequestSet(_ key: borrowing String, _ text: borrowing String) throws {
-        begin(123)
-        var first = true
-        self.key("key", &first)
-        try self.value(key)
-        self.key("name", &first)
-        try self.value("set")
-        self.key("value", &first)
-        try self.value(text)
         end(125)
     }
 }

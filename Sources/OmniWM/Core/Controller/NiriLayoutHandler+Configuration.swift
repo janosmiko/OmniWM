@@ -23,6 +23,7 @@ extension NiriLayoutHandler {
         )
         engine.animationClock = controller.animationClock
         engine.edgePicturesAvailable = ScreenCapturePermissionMonitor.shared.isGranted
+        engine.withheldDisplays = controller.layoutRefreshController.parkingObstacles
         controller.niriEngine = engine
 
         syncMonitorsToNiriEngine()

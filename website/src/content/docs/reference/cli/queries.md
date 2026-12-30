@@ -84,7 +84,7 @@ The three workspace flags answer different questions. `is-focused` marks the wor
 
 `uuid` is the display's stable UUID, `notch` the notch's horizontal `start` and `end`, `menu-bar-height` the space above the visible frame, `bar-frames` the frames of the workspace bar panels shown on the display, and `reserved-insets` the space the workspace bar reserves for windows on each edge.
 
-`fullscreen-uses-outer-gaps` reports the resolved per-display policy used by OmniWM Full Screen, Niri maximized, and the Single Window “Full Screen” fit. It does not affect native macOS Full Screen.
+`fullscreen-uses-outer-gaps` reports the resolved per-display policy used by OmniWM Full Screen, Niri maximized, and the “Fills the screen” choice of When one window is left. It does not affect native macOS Full Screen.
 
 `frame` and `visible-frame` use AppKit global screen coordinates as reported by `NSScreen`: the origin is the bottom-left corner of the main display and `y` grows upward, so a display above the main one has a larger `y` than the main display. Window `frame` values use the same coordinate space.
 
@@ -100,7 +100,7 @@ The three workspace flags answer different questions. `is-focused` marks the wor
 | `focused-window` | — | — | Focused managed window snapshot |
 | `windows` | `--window`, `--workspace`, `--display`, `--focused`, `--visible`, `--floating`, `--scratchpad`, `--app`, `--bundle-id` | window fields | Managed windows |
 | `workspaces` | `--workspace`, `--display`, `--current`, `--visible`, `--focused` | workspace fields | Configured workspaces with occupancy |
-| `displays` | `--display`, `--main`, `--current`, `--managed` | display fields | Connected displays with geometry and external claim status |
+| `displays` | `--display`, `--main`, `--current`, `--managed` | display fields | Connected displays with geometry and external claim status, including displays that are turned off |
 | `external-claims` | — | — | External Claims status, producers, displays, reservations and pending windows |
 | `dwindle-tree` | — | — | The interaction workspace's Dwindle tree; see [Dwindle Tree](#dwindle-tree) |
 | `inactive-dimming` | — | — | [Dim Inactive Windows](/features/dim-inactive-windows/): `enabled`, `direction` (`dark` or `light`) and `strength` (`0` to `1`) |
@@ -110,7 +110,7 @@ The three workspace flags answer different questions. `is-focused` marks the wor
 | `commands` | — | — | Automation action registry for `command`, `workspace`, `window`, `window mark`, `window gather`, `dwindle`, and `shell` surfaces |
 | `subscriptions` | — | — | Subscription registry |
 | `capabilities` | — | — | Full protocol capabilities, including `windowMarkActions`, `windowGatherActions`, `dwindleActions`, and `shellActions` |
-| `shell-widgets` | — | — | Luau shell widgets with their `state` (`loading`, `loaded`, `failed` or `fallback`), `placements`, `source` file and any `error`, plus `problems` found in `shell.luau` and theme files |
+| `shell-widgets` | — | — | Luau shell widgets with their `state` (`loading`, `loaded`, `failed` or `fallback`), `placements`, `source` file, any `error` and the `problems` in its script, plus `problems` found in `shell.luau` and theme files |
 
 `commands` and `capabilities` include the `window mark` descriptors. List live marks with [`omniwmctl window mark list`](/reference/cli/actions/#window-marks).
 
@@ -159,7 +159,7 @@ Table, text and TSV output show a summary, producers and resource rows. The JSON
 
 Requests may overlap or be refused. Check the producer's [acknowledgement](/developers/external-claims/#verify-the-acknowledgement) for confirmation before acting. The IPC session and the file protocol session have independent identities.
 
-The default display list includes claimed displays. The field selector `externally-claimed` maps to `externallyClaimed` in JSON. Geometry, orientation and visible bar frames describe the display. Gaps and reserved insets reflect the settings OmniWM would use if it managed the display. A claimed display has no active OmniWM workspace. Use `--managed` when choosing a destination for a window. An exact action on a held window can return [`window_externally_claimed`](/reference/cli/protocol/#error-codes).
+The default display list includes claimed displays and displays turned off in **Settings > Displays**. The field selector `externally-claimed` maps to `externallyClaimed` in JSON. Geometry, orientation and visible bar frames describe the display. Gaps and reserved insets reflect the settings OmniWM would use if it managed the display. A claimed display has no active OmniWM workspace. Use `--managed` when choosing a destination for a window. An exact action on a held window can return [`window_externally_claimed`](/reference/cli/protocol/#error-codes).
 
 ## Dwindle Tree
 

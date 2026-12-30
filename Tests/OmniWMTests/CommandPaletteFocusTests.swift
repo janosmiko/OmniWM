@@ -1591,6 +1591,7 @@ final class CommandPaletteFocusFixture {
     let pointer = PalettePointerProbe()
     let registry = OwnedWindowRegistry(surfaceCoordinator: SurfaceCoordinator())
     private(set) var panel: NSPanel?
+    private var keyboardMonitor: Any?
 
     init(
         initialMode: CommandPaletteMode = .windows,
@@ -1660,6 +1661,14 @@ final class CommandPaletteFocusFixture {
         return panel
     }
 
+    func keepKeyboardFromOtherProcesses() {
+        keyboardMonitor = NSEvent.addLocalMonitorForEvents(
+            matching: NSEvent.EventTypeMask(rawValue: 1 << UInt64(CommandPaletteController.processNotification))
+        ) { event in
+            event.subtype.rawValue == CommandPaletteController.keyboardLoss ? nil : event
+        }
+    }
+
     func layout() {
         panel?.contentView?.needsLayout = true
         panel?.contentView?.layoutSubtreeIfNeeded()
@@ -1677,6 +1686,8 @@ final class CommandPaletteFocusFixture {
     }
 
     func cleanup() {
+        if let keyboardMonitor { NSEvent.removeMonitor(keyboardMonitor) }
+        keyboardMonitor = nil
         if palette.isVisible {
             palette.toggle(wmController: controller)
         }

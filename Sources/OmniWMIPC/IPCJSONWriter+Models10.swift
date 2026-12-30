@@ -5,6 +5,51 @@ import Foundation
 import OmniWMAutomation
 
 extension IPCJSONWriter {
+    mutating func arguments(_ value: borrowing IPCFocusCommand, _ first: inout Bool) throws {
+        switch value {
+        case let .spatial(direction):
+            try argument("direction", direction, &first)
+        case let .windowInColumn(windowIndex):
+            try argument("windowIndex", windowIndex, &first)
+        case let .column(columnIndex):
+            try argument("columnIndex", columnIndex, &first)
+        case .previous,
+             .downOrLeft,
+             .upOrRight,
+             .windowTop,
+             .windowBottom,
+             .windowDownOrTop,
+             .windowUpOrBottom,
+             .windowOrWorkspaceDown,
+             .windowOrWorkspaceUp,
+             .windowOrWorkspaceLeft,
+             .windowOrWorkspaceRight,
+             .columnFirst,
+             .columnLast,
+             .centerVisibleColumns,
+             .alignColumnLeft,
+             .alignColumnCenter,
+             .alignColumnRight:
+            break
+        }
+    }
+
+    mutating func arguments(_ value: borrowing IPCWindowMovementCommand, _ first: inout Bool) throws {
+        switch value {
+        case let .spatial(direction):
+            try argument("direction", direction, &first)
+        case .down,
+             .up,
+             .downOrToWorkspaceDown,
+             .upOrToWorkspaceUp,
+             .consumeOrExpelLeft,
+             .consumeOrExpelRight,
+             .consumeIntoColumn,
+             .expelFromColumn:
+            break
+        }
+    }
+
     mutating func arguments(_ value: borrowing IPCWorkspaceCommand, _ first: inout Bool) throws {
         switch value {
         case let .switchTo(workspaceNumber):
@@ -215,42 +260,5 @@ extension IPCJSONWriter {
 
     mutating func value(_ value: borrowing IPCCommandPaletteMode) throws {
         try self.value(value.rawValue)
-    }
-
-    mutating func argument(_ name: StaticString, _ value: borrowing String, _ first: inout Bool) throws {
-        self.key("arguments", &first)
-        begin(123)
-        var argumentFirst = true
-        self.key(name, &argumentFirst)
-        try self.value(value)
-        end(125)
-    }
-
-    mutating func value(_ value: borrowing IPCWindowSwitcherDirection) throws {
-        try self.value(value.rawValue)
-    }
-
-    mutating func value(_ value: borrowing IPCWindowSwitcherScope) throws {
-        try self.value(value.rawValue)
-    }
-
-    mutating func windowSwitcherArguments(
-        _ direction: IPCWindowSwitcherDirection,
-        _ scope: IPCWindowSwitcherScope?,
-        _ first: inout Bool
-    ) throws {
-        self.key("arguments", &first)
-        begin(123)
-        var argumentFirst = true
-        self.key("direction", &argumentFirst)
-        try self.value(direction)
-        switch scope {
-        case let fieldValue?:
-            self.key("scope", &argumentFirst)
-            try self.value(fieldValue)
-        case nil:
-            break
-        }
-        end(125)
     }
 }

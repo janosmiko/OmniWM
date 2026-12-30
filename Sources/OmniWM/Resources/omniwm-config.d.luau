@@ -175,6 +175,7 @@ export type OmniWMSettings = {
         size: number?,
     }?,
     general: {
+        animationFeel: ("gentle" | "balanced" | "lively" | "snappy" | "crisp")?,
         animationSpeed: number?,
         animationsEnabled: boolean?,
         defaultLayoutType: ("default" | "niri" | "dwindle")?,
@@ -354,11 +355,17 @@ export type OmniWMSettings = {
         orientation: ("horizontal" | "vertical")?,
     } }?,
     monitors: {
+        arrangeAutomatically: boolean?,
         ranking: { {
             displayId: number?,
             displayUUID: string?,
             name: string,
-        } },
+        } }?,
+        unmanaged: { {
+            displayId: number?,
+            displayUUID: string?,
+            name: string,
+        } }?,
     }?,
     mouseWarp: {
         constrainToArrangement: boolean?,
@@ -386,6 +393,7 @@ export type OmniWMSettings = {
         keepStripEndsOnScreen: boolean?,
         moveWindowStacksIntoColumn: boolean?,
         overscrollVisibleStripPercent: number?,
+        picturesWhileSliding: boolean?,
         resizeStepPercent: number?,
         showSharedEdgePreviews: boolean?,
         shrinkToFit: boolean?,
@@ -520,6 +528,7 @@ export type OmniWMSettings = {
         showControlHelp: boolean?,
         showControls: boolean?,
         showMenuItems: boolean?,
+        tiles: { string }?,
     }?,
     windowSwitcher: {
         commandTab: ("disabled" | "remembered" | "activeWorkspace" | "currentMonitor" | "visibleWorkspaces" | "allWorkspaces")?,

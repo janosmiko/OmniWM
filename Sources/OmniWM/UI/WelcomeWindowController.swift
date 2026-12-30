@@ -59,7 +59,7 @@ enum WelcomeFeature: CaseIterable, Identifiable {
         case .barMenus: "Read Guide"
         case .commandPalette: "Keyboard Shortcuts…"
         case .quakeTerminal: "Quake Terminal Settings…"
-        case .widgetPermissions: "Network & Permissions…"
+        case .widgetPermissions: "Permissions…"
         }
     }
 
@@ -219,7 +219,7 @@ struct WelcomeView: View {
     @State private var step: Step
     @State private var setup: WelcomeSetup
     @State private var didApplySetup = false
-    @State private var displayCount = Monitor.current().count
+    @State private var connectedMonitors = Monitor.current()
     @AccessibilityFocusState private var headingFocused: Bool
 
     static let minimumSize = NSSize(width: 620, height: 721)
@@ -349,7 +349,7 @@ struct WelcomeView: View {
             NotificationCenter.default
                 .publisher(for: NSApplication.didChangeScreenParametersNotification)
         ) { _ in
-            displayCount = Monitor.current().count
+            connectedMonitors = Monitor.current()
         }
     }
 
@@ -361,7 +361,7 @@ struct WelcomeView: View {
                 .font(.callout)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        if displayCount > 1 {
+        if setup.settings.monitors.managedDisplays(in: connectedMonitors).count > 1 {
             Button("Set Up Multiple Displays…", action: onOpenMonitorSetup)
         }
         ForEach(WelcomeFeature.allCases) { feature in
@@ -375,7 +375,7 @@ struct WelcomeView: View {
                 onOpenSettings: onOpenSettings
             )
         }
-        Text("Reopen Welcome from Help & Links in the OmniWM menu or from the Command Palette.")
+        Text("Reopen Welcome from More in the OmniWM menu or from the Command Palette.")
             .font(.callout)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)

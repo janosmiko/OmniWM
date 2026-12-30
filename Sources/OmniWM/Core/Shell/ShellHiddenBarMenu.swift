@@ -223,12 +223,15 @@ final class ShellHiddenBarMenu {
             popout.surface.acknowledgeGesture(through: acknowledgement)
             return
         }
+        let scene = popout.surface.scene
+        defer { scene.releaseCommits() }
         if epoch != delivery.epoch {
             epoch = delivery.epoch
             text = ShellTextStore()
+            scene.holdCommits()
             popout.surface.reset(text: text)
         }
-        text.ingest(delivery.strings, count: delivery.stringCount)
+        text.ingest(delivery.strings, count: delivery.stringCount, shaped: delivery.shaped)
         if let tree = delivery.trees[key] {
             popout.surface.sequence = tree.sequence
             if !popout.apply(tree.nodes, text: text, gestureAcknowledgement: acknowledgement) { fail() }

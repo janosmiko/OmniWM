@@ -51,6 +51,7 @@ struct SettingsFileModel: Codable, Equatable {
         var ipcEnabled: Bool
         var externalClaimsEnabled: Bool?
         var animationsEnabled: Bool
+        var animationFeel: MotionFeel?
         var animationSpeed: Double?
         var slideWorkspaceSwitches: Bool?
         var workspaceSlideDirection: WorkspaceSlideDirection?
@@ -65,7 +66,22 @@ struct SettingsFileModel: Codable, Equatable {
     }
 
     struct Monitors: Codable, Equatable {
-        var ranking: [OutputId]
+        var arrangeAutomatically: Bool?
+        var ranking: [OutputId]?
+        var unmanaged: [OutputId]?
+
+        init?(arrangeAutomatically: Bool, ranking: [OutputId], unmanaged: [OutputId]) {
+            guard arrangeAutomatically || !ranking.isEmpty || !unmanaged.isEmpty else { return nil }
+            self.arrangeAutomatically = arrangeAutomatically ? true : nil
+            self.ranking = ranking.isEmpty ? nil : ranking
+            self.unmanaged = unmanaged.isEmpty ? nil : unmanaged
+        }
+
+        func apply(to export: inout SettingsExport) {
+            export.arrangesMonitorsAutomatically = arrangeAutomatically ?? false
+            export.monitorRanking = ranking ?? []
+            export.unmanagedMonitors = unmanaged ?? []
+        }
     }
 
     struct Appearance: Codable, Equatable {
@@ -88,6 +104,7 @@ extension SettingsFileModel.General {
             ipcEnabled: export.ipcEnabled,
             externalClaimsEnabled: export.externalClaimsEnabled,
             animationsEnabled: export.animationsEnabled,
+            animationFeel: export.animationFeel,
             animationSpeed: AnimationSpeed.normalized(export.animationSpeed),
             slideWorkspaceSwitches: export.slideWorkspaceSwitches,
             workspaceSlideDirection: export.workspaceSlideDirection,
@@ -105,6 +122,7 @@ extension SettingsFileModel.General {
     func applyWorkspaceBehavior(to export: inout SettingsExport) {
         export.tileSettingsWindow = tileSettingsWindow ?? false
         export.externalClaimsEnabled = externalClaimsEnabled ?? SettingsStore.defaultExport.externalClaimsEnabled
+        export.slideWorkspaceSwitches = slideWorkspaceSwitches ?? false
         export.workspaceSlideDirection = workspaceSlideDirection ?? .swipe
         export.workspaceAutoBackAndForth = workspaceAutoBackAndForth ?? false
         export.workspaceSwitchWrapAround = workspaceSwitchWrapAround ?? true
@@ -198,7 +216,10 @@ extension SettingsFileModel {
         focus.edgeNavigationInterval = FocusSettings.normalizedEdgeNavigationInterval(focus.edgeNavigationInterval)
         mouseWarp = export.mouseWarp
         routing = export.routing
-        monitors = export.monitorRanking.isEmpty ? nil : Monitors(ranking: export.monitorRanking)
+        monitors = Monitors(
+            arrangeAutomatically: export.arrangesMonitorsAutomatically,
+            ranking: export.monitorRanking, unmanaged: export.unmanagedMonitors
+        )
         gaps = export.gaps
         niri = export.niri
         dwindle = export.dwindle
@@ -241,7 +262,6 @@ extension SettingsFileModel {
             focus: focus,
             mouseWarp: mouseWarp,
             routing: routing,
-            monitorRanking: monitors?.ranking ?? [],
             gaps: gaps,
             niri: niri,
             workspaceConfigurations: workspaces,
@@ -272,8 +292,8 @@ extension SettingsFileModel {
             statusMenu: statusMenuForExport(),
             hiddenBar: hiddenBar,
             animationsEnabled: general.animationsEnabled,
+            animationFeel: general.animationFeel ?? .balanced,
             animationSpeed: AnimationSpeed.normalized(general.animationSpeed ?? 1),
-            slideWorkspaceSwitches: general.slideWorkspaceSwitches ?? false,
             pausePalettePasteDuringSecureInput: general.pausePalettePasteDuringSecureInput ?? true,
             showSecureInputExplanation: general.showSecureInputExplanation ?? true,
             launcher: launcher,
@@ -283,6 +303,7 @@ extension SettingsFileModel {
             appTheming: appTheming,
             shellPermissions: shellPermissions
         )
+        monitors?.apply(to: &export)
         general.applyWorkspaceBehavior(to: &export)
         appearance.apply(to: &export)
         return export
@@ -325,6 +346,7 @@ extension SettingsFileModel {
         statusMenu.showMenuItems = statusMenu.showMenuItems ?? defaults.showMenuItems
         statusMenu.hiddenControls = statusMenu.hiddenControls ?? defaults.hiddenControls
         statusMenu.hiddenMenuItems = statusMenu.hiddenMenuItems ?? defaults.hiddenMenuItems
+        statusMenu.tiles = statusMenu.tiles ?? defaults.tiles
         return statusMenu
     }
 

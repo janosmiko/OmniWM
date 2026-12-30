@@ -68,7 +68,6 @@ struct MouseInputState {
     struct NativeTitleBarDrag: Equatable {
         let token: WindowToken
         var phase: NativeTitleBarDragPhase = .armed
-        var targetWasRejected = false
         var receivedFrameChange = false
         var pendingExcludedCorrection = false
         var issuedUnreadableCorrection = false
@@ -221,13 +220,15 @@ struct MouseInputState {
     var gestureLastAverageX: CGFloat = 0.0
     var gestureLastAverageY: CGFloat = 0.0
     var gestureLastTimestamp: TimeInterval = 0
+    var gestureClockOffset: TimeInterval?
     var lockedGestureContext: LockedGestureContext?
     var activeGestureMode: TrackpadGestureMode?
     var gestureFingerCountMismatchSince: TimeInterval?
     var viewportGestureSessionID: AnimationDriver.GestureSessionID?
     var workspaceSwipeFired = false
     var workspaceSwipeSensitivity: CGFloat = 1
-    let workspaceSwipeTracker = SwipeTracker()
+    var workspaceSwipeCommitTravel: CGFloat = 0
+    let workspaceSwipeTracker = SwipeTracker(historyLimit: WorkspaceSwipeMotion.releaseHistory)
     var suppressGestureStartUntilAllTouchesLift = false {
         didSet { droppedGestureContext = nil }
     }

@@ -67,8 +67,6 @@ protocol OverviewPreviewStreamControl: AnyObject {
 
 @MainActor
 final class OverviewNativePreviewStream: OverviewPreviewStreamControl {
-    private static let framesPerSecond = 5.0
-
     private(set) var isWindowOnScreen = true
     private let windowId: UInt32?
     private var stream: SkyLightWindowStream?
@@ -78,7 +76,7 @@ final class OverviewNativePreviewStream: OverviewPreviewStreamControl {
         stream = SkyLight.shared.windowStream(
             for: token,
             pixelSize: CGSize(width: pixelWidth, height: pixelHeight),
-            framesPerSecond: Self.framesPerSecond,
+            pace: .preview,
             onFrame: { surface, windowSize in
                 if let frame = OverviewPreviewFrame(surface: surface, windowSize: windowSize) { output.offer(frame) }
             },

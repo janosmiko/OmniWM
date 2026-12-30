@@ -4,6 +4,85 @@
 import Foundation
 
 extension IPCJSONWriter {
+    mutating func value(_ value: borrowing IPCWindowMarkRequest) throws {
+        switch value {
+        case let .set(mark):
+            begin(123)
+            var first = true
+            self.key("mark", &first)
+            try self.value(mark)
+            self.key("name", &first)
+            try self.value("set")
+            end(125)
+        case .list:
+            begin(123)
+            var first = true
+            self.key("name", &first)
+            try self.value("list")
+            end(125)
+        case let .focus(mark):
+            begin(123)
+            var first = true
+            self.key("mark", &first)
+            try self.value(mark)
+            self.key("name", &first)
+            try self.value("focus")
+            end(125)
+        case let .summon(mark):
+            begin(123)
+            var first = true
+            self.key("mark", &first)
+            try self.value(mark)
+            self.key("name", &first)
+            try self.value("summon")
+            end(125)
+        case let .remove(mark):
+            begin(123)
+            var first = true
+            self.key("mark", &first)
+            try self.value(mark)
+            self.key("name", &first)
+            try self.value("remove")
+            end(125)
+        }
+    }
+
+    mutating func value(_ value: borrowing IPCWindowGatherReach) throws {
+        try self.value(value.rawValue)
+    }
+
+    mutating func value(_ value: borrowing IPCWindowGatherRequest) throws {
+        begin(123)
+        var first = true
+        self.key("from", &first)
+        try self.value(value.from)
+        self.key("windowIds", &first)
+        try self.value(value.windowIds)
+        end(125)
+    }
+
+    mutating func value(_ value: borrowing IPCDwindleRequest) throws {
+        begin(123)
+        var first = true
+        self.key("name", &first)
+        try self.value(value.name)
+        self.key("tree", &first)
+        try self.value(value.tree)
+        end(125)
+    }
+
+    mutating func shellRequestSet(_ key: borrowing String, _ text: borrowing String) throws {
+        begin(123)
+        var first = true
+        self.key("key", &first)
+        try self.value(key)
+        self.key("name", &first)
+        try self.value("set")
+        self.key("value", &first)
+        try self.value(text)
+        end(125)
+    }
+
     mutating func shellRequestUnset(_ key: borrowing String) throws {
         begin(123)
         var first = true
@@ -94,6 +173,24 @@ extension IPCJSONWriter {
         end(125)
     }
 
+    mutating func shellRequestRender(
+        _ widget: borrowing String,
+        _ path: borrowing String,
+        _ popout: borrowing Bool
+    ) throws {
+        begin(123)
+        var first = true
+        self.key("name", &first)
+        try self.value("render")
+        self.key("path", &first)
+        try self.value(path)
+        self.key("popout", &first)
+        try self.value(popout)
+        self.key("widget", &first)
+        try self.value(widget)
+        end(125)
+    }
+
     mutating func value(_ value: borrowing IPCShellRequest) throws {
         switch value {
         case let .set(key, text):
@@ -112,6 +209,8 @@ extension IPCJSONWriter {
             try shellRequestInitialize(widget)
         case let .trigger(widget, name, text):
             try shellRequestTrigger(widget, name, text)
+        case let .render(widget, path, popout):
+            try shellRequestRender(widget, path, popout)
         }
     }
 

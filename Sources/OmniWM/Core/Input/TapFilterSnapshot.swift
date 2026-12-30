@@ -37,6 +37,7 @@ struct TapFilterSnapshot: Sendable {
     var gestureActiveOrLatched = false
     var missionControlButton: MissionControlButton?
     var missionControlPress: MissionControlButton?
+    var claimsCoasting = false
 
     mutating func publishCapture(_ button: MouseEventHandler.MouseButton?) {
         guard activeCapture != .leftMove else { return }

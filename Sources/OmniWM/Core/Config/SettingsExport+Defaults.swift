@@ -46,6 +46,7 @@ extension SettingsExport {
             statusMenu: StatusMenu.defaults(),
             hiddenBar: HiddenBar.defaults(),
             animationsEnabled: true,
+            animationFeel: .balanced,
             animationSpeed: 1,
             clipboard: Clipboard.defaults(),
             quakeTerminal: QuakeTerminal.defaults(),
@@ -139,7 +140,8 @@ extension SettingsExport.Niri {
             accordionPadding: 30,
             accordionAxis: .horizontal,
             fillScreenOnResize: false,
-            showSharedEdgePreviews: false
+            showSharedEdgePreviews: false,
+            picturesWhileSliding: false
         )
     }
 }

@@ -34,9 +34,9 @@ local function level(ctx: Context, value: number?)
 end
 
 function render(ctx: Context)
-    local bar = ctx.data.bar
-    local style = bar.style
-    if not style.statsButton or (bar.island ~= "all" and (bar.island == "secondary") ~= secondaryHasContent(bar)) then
+    local island = ctx.select("bar", "island")
+    if not ctx.select("bar", "style", "statsButton")
+        or (island ~= "all" and (island == "secondary") ~= secondaryHasContent(ctx.data.bar)) then
         return ui.row{}
     end
     local behaviour = { onClick = ui.popout, help = "Show system stats" }
@@ -49,7 +49,7 @@ function render(ctx: Context)
     else
         local props = table.clone(behaviour)
         props[1] = look.barGlyph(ctx, glyph)
-        if not style.vertical then
+        if not ctx.select("bar", "style", "vertical") then
             props[2] = ui.row{ gap = 2 * look.scale(ctx), level(ctx, ctx.data.cpu), level(ctx, ctx.data.memory) }
         end
         button = look.bar(ctx, props)

@@ -103,7 +103,34 @@ final class ExternalClaimHandoffTests: XCTestCase {
         XCTAssertTrue(engine.containsWindow(sibling.token, in: fixture.source))
     }
 
-    func testUnsettledMoveSuppressesSuccessUntilIndependentFrameObservation() async throws {
+    func testHideIntendedDuringAScrollDoesNotDelayTheHandoff() async throws {
+        let fixture = try NiriInitialPlacementFixture()
+        defer { fixture.stop() }
+        let window = fixture.window()
+        await fixture.admit(window)
+        let axManager = fixture.controller.axManager
+        axManager.confirmFrameWrite(
+            for: window.token.windowId, frame: ScreenCoordinateSpace.toAppKit(rect: window.info.frame)
+        )
+        fixture.controller.layoutRefreshController.applyLayoutTransientHides(
+            [(try XCTUnwrap(fixture.manager.entry(for: window.token)), .left)],
+            monitor: fixture.primary, isAnimationTick: true, preserveWorkspaceInactive: false
+        )
+        XCTAssertNotNil(axManager.parkIntentOrigin(for: window.token.windowId))
+        XCTAssertNil(axManager.pendingParkFrameRequest(for: window.token.windowId))
+        let runtime = ExternalClaims(controller: fixture.controller, platform: platform(for: window))
+        let claim = try snapshot(for: window, producers: [UUID()])
+
+        await apply(claim, to: runtime)
+
+        XCTAssertEqual(runtime.windows.bindings[window.token]?.state, .settled)
+        var outcomes = ClaimOutcomes()
+        runtime.finishDecisions(claim, outcomes: &outcomes)
+        XCTAssertEqual(outcomes.decisions(for: claim).map(\.producerID), claim.producers.map(\.producerID))
+        await runtime.stop()
+    }
+
+    func testSubmittedParkSuppressesSuccessUntilIndependentFrameObservation() async throws {
         let fixture = try NiriInitialPlacementFixture()
         defer { fixture.stop() }
         let window = fixture.window()
@@ -120,7 +147,9 @@ final class ExternalClaimHandoffTests: XCTestCase {
         platform.settledInventory = { _ in [window.windowId: observed] }
         let runtime = ExternalClaims(controller: fixture.controller, platform: platform)
         let snapshot = try snapshot(for: window, producers: [UUID()])
-        fixture.controller.axManager.recordSkyLightMove(windowId: window.token.windowId, origin: target.origin)
+        XCTAssertEqual(fixture.controller.axManager.prepareParkFrameApplications([
+            .init(pid: window.token.pid, window: window.axRef, frame: target)
+        ]).count, 1)
         await apply(snapshot, to: runtime)
         XCTAssertEqual(runtime.windows.bindings[window.token]?.state, .waitingForFrame)
         var before = ClaimOutcomes()
@@ -256,14 +285,15 @@ final class ExternalClaimHandoffTests: XCTestCase {
 
 extension ExternalClaimHandoffTests {
     func testPhysicalWindowReturnsOnceWhenWithdrawnWithDisplayStillReserved() async throws {
-        try await verifyReturn(waitForPhysicalFrame: false)
+        try await verifyReturn()
     }
 
     func testWindowOnClaimedDisplayReturnsOnFirstPhysicalFrameAfterWithdrawal() async throws {
-        try await verifyReturn(waitForPhysicalFrame: true)
+        try await verifyReturn(leftOnClaimedDisplay: \.self)
+        try await verifyReturn(leftOnClaimedDisplay: \.unsizedAtCenter)
     }
 
-    private func verifyReturn(waitForPhysicalFrame: Bool) async throws {
+    private func verifyReturn(leftOnClaimedDisplay frame: KeyPath<CGRect, CGRect>? = nil) async throws {
         let fixture = try NiriInitialPlacementFixture()
         defer { fixture.stop() }
         let window = fixture.window(on: fixture.primary)
@@ -299,13 +329,14 @@ extension ExternalClaimHandoffTests {
             for: window.token, axRef: window.axRef, frame: window.info.frame
         ), .externallyHeld)
         let returned = publication(spare.revision + 1, windows: [])
-        if waitForPhysicalFrame {
+        if let frame {
             observation.info = WindowServerInfo(
-                id: window.windowId, pid: window.token.pid, level: window.info.level, frame: display.windowServerFrame
+                id: window.windowId, pid: window.token.pid, level: window.info.level,
+                frame: display.windowServerFrame[keyPath: frame]
             )
         }
         await apply(returned, to: runtime)
-        if waitForPhysicalFrame {
+        if frame != nil {
             XCTAssertNil(fixture.manager.entry(for: window.token))
             XCTAssertEqual(runtime.windows.bindings[window.token]?.state, .returning)
             XCTAssertFalse(fixture.controller.permitsForeignWindowProbe(window.info))
@@ -323,6 +354,117 @@ extension ExternalClaimHandoffTests {
         await apply(returned, to: runtime)
         XCTAssertEqual(fixture.manager.handle(for: window.token), handle)
         await runtime.stop()
+    }
+
+    func testTurningADisplayOnReturnsTheWindowLeftOnIt() async throws {
+        for frame in [\CGRect.self, \.unsizedAtCenter] {
+            try await verifyReturnFromADisplayThatIsOff(leftAt: frame) { fixture in
+                fixture.controller.settings.monitors.unmanaged = []
+                XCTAssertTrue(fixture.controller.updateManagedDisplays())
+            }
+        }
+    }
+
+    func testDisconnectingADisplayThatIsOffReturnsTheWindowLeftOnIt() async throws {
+        try await verifyReturnFromADisplayThatIsOff(leftAt: \.self) { fixture in
+            fixture.controller.serviceLifecycleManager.monitorConfiguration.applyMonitorConfigurationChanged(
+                currentMonitors: [fixture.primary, fixture.secondary]
+            )
+        }
+    }
+
+    private func verifyReturnFromADisplayThatIsOff(
+        leftAt frame: KeyPath<CGRect, CGRect>, after change: (NiriInitialPlacementFixture) -> Void
+    ) async throws {
+        let fixture = try NiriInitialPlacementFixture()
+        defer { fixture.stop() }
+        let window = fixture.window()
+        await fixture.admit(window)
+        fixture.manager.setWorkspace(for: window.token, to: fixture.destination)
+        let agent = fixture.display(named: "Agent Desktop", leftOf: fixture.primary)
+        let connected = [fixture.primary, fixture.secondary, agent]
+        fixture.controller.settings.monitors.unmanaged = [OutputId(from: agent)]
+        _ = fixture.controller.withholdUnmanagedDisplays(from: connected)
+        let observation = FrameReadback()
+        observation.info = window.info
+        var platform = platform(for: window)
+        platform.inventory = { _ in observation.info.map { [window.windowId: $0] } ?? [:] }
+        let runtime = ExternalClaims(controller: fixture.controller, platform: platform)
+        fixture.controller.serviceLifecycleManager.externalClaims = runtime
+        let claimed = try snapshot(for: window, producers: [UUID()])
+        await apply(claimed, to: runtime)
+        let left = window.reporting(
+            serverFrame: ScreenCoordinateSpace.toWindowServer(rect: agent.frame)[keyPath: frame], axFrame: agent.frame
+        )
+        fixture.stage(left)
+        observation.info = left.info
+        let producer = try XCTUnwrap(claimed.producers.first)
+        let withdrawn = ProducerClaims(
+            producerID: producer.producerID, process: producer.process, generation: claimed.revision + 1,
+            ownerReservations: [.init(token: UUID().uuidString, ownerPID: producer.process.pid)]
+        )
+        await apply(
+            .init(session: claimed.session, revision: withdrawn.generation, producers: [withdrawn]), to: runtime
+        )
+        XCTAssertEqual(runtime.windows.bindings[window.token]?.state, .returning)
+
+        let inventory = fixture.controller.serviceLifecycleManager.topologyInventory
+        inventory.sampleProvider = { nil }
+        inventory.sleeper = { _ in throw CancellationError() }
+        fixture.controller.hasStartedServices = true
+        change(fixture)
+        fixture.controller.hasStartedServices = false
+        await runtime.scheduled?.value
+
+        XCTAssertEqual(fixture.manager.workspace(for: window.token), fixture.destination)
+        inventory.cancel()
+        await runtime.stop()
+    }
+
+    func testReleasingAClaimKeepsADisplayThatIsOffWithheld() async throws {
+        let fixture = try NiriInitialPlacementFixture()
+        defer { fixture.stop() }
+        let controller = fixture.controller
+        let agent = fixture.display(named: "Agent Desktop", leftOf: fixture.primary)
+        let displays = [agent, fixture.primary, fixture.secondary].map {
+            ClaimDisplay(
+                monitor: $0, windowServerFrame: ScreenCoordinateSpace.toWindowServer(rect: $0.frame),
+                vendor: 1, product: 2, serial: $0.displayId
+            )
+        }
+        var platform = platform(for: fixture.window())
+        platform.screens = { displays }
+        let runtime = ExternalClaims(controller: controller, platform: platform)
+        controller.serviceLifecycleManager.externalClaims = runtime
+        let producer = UUID()
+        let process = try XCTUnwrap(ClaimProcess(livePID: getpid()))
+        func claim(_ monitors: [Monitor], revision: UInt64) async {
+            let ids = Set(monitors.map(\.displayId))
+            let claims = ProducerClaims(
+                producerID: producer, process: process, generation: revision,
+                displays: displays.map(\.identity).filter { ids.contains($0.id) }
+            )
+            await apply(ClaimSnapshot(session: producer, revision: revision, producers: [claims]), to: runtime)
+        }
+        controller.settings.monitors.unmanaged = [OutputId(from: agent)]
+        controller.hasStartedServices = true
+
+        await claim([agent, fixture.secondary], revision: 1)
+        XCTAssertEqual(fixture.manager.monitors.map(\.id), [fixture.primary.id])
+        XCTAssertTrue(fixture.handler.unmanagedDisplays.bounds.isEmpty)
+        XCTAssertEqual(fixture.engine.withheldDisplays.map(\.appKit), [agent.frame, fixture.secondary.frame])
+
+        await claim([fixture.secondary], revision: 2)
+        XCTAssertEqual(fixture.manager.monitors.map(\.id), [fixture.primary.id])
+        XCTAssertEqual(fixture.handler.unmanagedDisplays.bounds.map(\.appKit), [agent.frame])
+        XCTAssertEqual(fixture.engine.withheldDisplays.map(\.appKit), [fixture.secondary.frame, agent.frame])
+        XCTAssertEqual(controller.layoutRefreshController.parkingObstacles, fixture.engine.withheldDisplays)
+        XCTAssertFalse(runtime.dirty)
+
+        controller.hasStartedServices = false
+        await runtime.stop()
+        XCTAssertEqual(controller.pointerEdgeBarrier.requestedPlacement, .headInsertEventTap)
+        XCTAssertEqual(fixture.engine.withheldDisplays.map(\.appKit), [agent.frame])
     }
 
     func testEnabledIdleSessionStopsAndRestartsWithFreshIdentity() async throws {
@@ -596,11 +738,11 @@ extension ExternalClaimHandoffTests {
         XCTAssertEqual(screens.resolve(snapshot, on: [primary, second], outcomes: &outcomes), [primary.monitor])
         XCTAssertEqual(screens.excluded, [second.monitor.displayId])
         let bounds = second.windowServerFrame
-        XCTAssertTrue(screens.containsCenter(of: bounds))
-        XCTAssertFalse(screens.containsCenter(of: .zero))
+        XCTAssertTrue(screens.bounds.containsCenter(of: bounds))
+        XCTAssertFalse(screens.bounds.containsCenter(of: .zero))
         for boundary in [bounds.minX, bounds.maxX] {
             let window = bounds.offsetBy(dx: boundary - bounds.midX, dy: 0)
-            XCTAssertEqual(screens.containsCenter(of: window), bounds.contains(window.center))
+            XCTAssertEqual(screens.bounds.containsCenter(of: window), bounds.contains(window.center))
         }
         let empty = ClaimSnapshot(session: snapshot.session, revision: snapshot.revision + 1, producers: [])
         XCTAssertEqual(

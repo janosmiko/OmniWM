@@ -5,7 +5,7 @@ description: How a local tool can ask OmniWM to leave displays and windows alone
 
 File protocol v1
 
-External Claims lets a local tool such as Agent Screen manage a virtual display or a particular window while OmniWM continues managing the rest of your desktop. It is off by default. Enable **Settings → Advanced → External Tools → External Claims** in OmniWM.app, or set `general.externalClaimsEnabled = true` in your [settings](/config/settings-reference/). The setting takes effect live.
+External Claims lets a local tool such as Agent Screen manage a virtual display or a particular window while OmniWM continues managing the rest of your desktop. It is off by default. Enable **Settings → General → Let tools borrow windows and displays** in OmniWM.app, or set `general.externalClaimsEnabled = true` in your [settings](/config/settings-reference/). The setting takes effect live.
 
 The file exchange works with IPC disabled. The optional [CLI and IPC queries](/reference/cli/queries/#external-claims) are for inspection. They cannot create or release a claim.
 
@@ -117,6 +117,8 @@ If a receipt write fails, OmniWM retries only the failed writes with bounded bac
 ## Return a window or display
 
 Move a window back to a managed display and omit it from the next generation. Wait for that generation's receipt. A window that still has its center on a claimed display can remain held until a physical frame arrives. OmniWM rechecks the window's identity and uses its previous workspace and mode when possible. Other producers can still hold the same resource.
+
+A display the user has turned off in **Settings > Displays** stays unmanaged after you release it, so move windows to another display first.
 
 To withdraw everything, publish empty lists with a higher generation and wait for acknowledgement before deleting the claim file. Deletion or process exit also withdraws that producer. Disabling External Claims removes the advertisement and returns resources to normal management.
 
